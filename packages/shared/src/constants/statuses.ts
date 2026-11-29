@@ -6,13 +6,17 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export const GARAGE_STATUSES = ['pending', 'active', 'suspended'] as const;
 export type GarageStatus = (typeof GARAGE_STATUSES)[number];
 
-/** Automatic checks on a job (workers/02). A flagged job stays out of reports until reviewed. */
+/**
+ * Automatic checks on a job (workers/02, workers/03). A flagged job stays out of reports until
+ * reviewed.
+ */
 export const FLAG_CODES = [
   'MILEAGE_DROP',
   'NO_PHOTO',
   'OCR_MISMATCH',
   'MANY_JOBS_SHORT_TIME',
   'FAR_FROM_GARAGE',
+  'PHOTO_METADATA_MISMATCH',
 ] as const;
 export type FlagCode = (typeof FLAG_CODES)[number];
 
@@ -23,4 +27,6 @@ export const FLAG_DESCRIPTIONS: Readonly<Record<FlagCode, string>> = {
   OCR_MISMATCH: 'The reading in the photo differs from the typed reading',
   MANY_JOBS_SHORT_TIME: 'Many visits for this car within a few days',
   FAR_FROM_GARAGE: 'The photo was taken far from the garage',
+  PHOTO_METADATA_MISMATCH:
+    "The photo's own date or place doesn't match when and where the app took it",
 };

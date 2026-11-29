@@ -1,10 +1,12 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withGarage, withSystem } from '../scope';
 import { createTestDatabase } from '../testing/test-db';
 import { jobInsertSchema, jobItemInsertSchema } from '../zod';
 import { carRegistrations, cars } from './cars';
 import { customers, garages } from './garages';
 import { jobFlags, jobItems, jobPhotos, jobs, reminders } from './jobs';
+import { messages } from './messages';
 import { users } from './users';
 
 let t: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -147,6 +149,44 @@ describe('work items and photos', () => {
       ),
     ).toBe('23514');
   });
+
+  it('a processed photo was uploaded, and has either both versions or a reason it is invalid (workers/03)', async () => {
+    const s = await setup();
+    const [j] = await t.db.insert(jobs).values(job(s)).returning();
+    const now = new Date();
+    const uploaded = {
+      jobId: j!.id,
+      kind: 'odometer' as const,
+      takenAt: now,
+      storageKey: 'a.jpg',
+      uploadedAt: now,
+    };
+    await t.db.insert(jobPhotos).values([
+      {
+        ...uploaded,
+        storageKey: 'ok.jpg',
+        processedAt: now,
+        thumbKey: 'ok.thumb.jpg',
+        displayKey: 'ok.display.jpg',
+      },
+      { ...uploaded, storageKey: 'bad.jpg', processedAt: now, invalidReason: 'not_jpeg' },
+    ]);
+    for (const wrong of [
+      {
+        ...uploaded,
+        storageKey: null,
+        uploadedAt: null,
+        processedAt: now,
+        invalidReason: 'not_jpeg',
+      }, // never uploaded
+      { ...uploaded, storageKey: 'b.jpg', processedAt: now }, // no result
+      { ...uploaded, storageKey: 'c.jpg', processedAt: now, thumbKey: 'c.thumb.jpg' }, // one version
+      { ...uploaded, storageKey: 'd.jpg', thumbKey: 'd.thumb.jpg', displayKey: 'd.display.jpg' }, // not marked processed
+      { ...uploaded, storageKey: 'e.jpg', processedAt: now, invalidReason: 'Not JPEG' }, // not a code
+    ]) {
+      expect(await pgCode(t.db.insert(jobPhotos).values(wrong))).toBe('23514');
+    }
+  });
 });
 
 describe('flags', () => {
@@ -229,5 +269,78 @@ describe('Zod schemas for jobs', () => {
     const jobId = crypto.randomUUID();
     expect(jobItemInsertSchema.safeParse({ jobId, workType: 'tuning' }).success).toBe(true);
     expect(jobItemInsertSchema.safeParse({ jobId, workType: 'car_wash' }).success).toBe(false);
+  });
+});
+
+describe('the message log (workers/04)', () => {
+  it("a sent message names its channel and provider; a bill can't point at another garage's job or customer", async () => {
+    const a = await setup();
+    const b = await setup();
+    const [j] = await t.db.insert(jobs).values(job(a)).returning();
+    const bill = { kind: 'bill', garageId: a.garage.id, jobId: j!.id, customerId: a.customer.id };
+    await t.db.insert(messages).values(bill); // queued
+    await t.db
+      .insert(messages)
+      .values({ ...bill, status: 'sent', channel: 'whatsapp', provider: 'whatsapp_cloud' });
+    await t.db
+      .insert(messages)
+      .values({ kind: 'login_code', status: 'failed', errorCode: 'whatsapp_131026' });
+    for (const wrong of [
+      { ...bill, status: 'sent' as const }, // no channel
+      { ...bill, kind: 'newsletter' },
+      { ...bill, channel: 'email' },
+      { ...bill, locale: 'fr' },
+      { ...bill, errorCode: 'Not On WhatsApp' },
+    ]) {
+      expect(await pgCode(t.db.insert(messages).values(wrong))).toBe('23514');
+    }
+    expect(await pgCode(t.db.insert(messages).values({ ...bill, garageId: b.garage.id }))).toBe(
+      '23503',
+    );
+    expect(await pgCode(t.db.insert(messages).values({ ...bill, customerId: b.customer.id }))).toBe(
+      '23503',
+    );
+  });
+
+  it('a message has at most one SMS fallback', async () => {
+    const [first] = await t.db
+      .insert(messages)
+      .values({ kind: 'login_code', status: 'failed' })
+      .returning();
+    await t.db.insert(messages).values({ kind: 'login_code', fallbackForId: first!.id });
+    expect(
+      await pgCode(t.db.insert(messages).values({ kind: 'login_code', fallbackForId: first!.id })),
+    ).toBe('23505');
+  });
+
+  it('a garage sees its own messages only; login codes (no garage) only in system scope', async () => {
+    const a = await setup();
+    const b = await setup();
+    const [mine] = await t.db
+      .insert(messages)
+      .values({ kind: 'bill', garageId: a.garage.id })
+      .returning();
+    await t.db.insert(messages).values({ kind: 'bill', garageId: b.garage.id });
+    const [login] = await t.db.insert(messages).values({ kind: 'login_code' }).returning();
+    const seen = await withGarage(t.app.db, a.garage.id, (tx) =>
+      tx.select({ id: messages.id }).from(messages),
+    );
+    expect(seen.map((m) => m.id)).toEqual([mine!.id]);
+    const all = await withSystem(t.app.db, (tx) => tx.select({ id: messages.id }).from(messages));
+    expect(all.map((m) => m.id)).toContain(login!.id);
+  });
+
+  it("a garage's bills go by wa.me unless ops switches it to the Cloud API", async () => {
+    const s = await setup();
+    expect(s.garage.billSendMethod).toBe('wa_me');
+    await t.db
+      .update(garages)
+      .set({ billSendMethod: 'cloud_api' })
+      .where(eq(garages.id, s.garage.id));
+    expect(
+      await pgCode(
+        t.db.update(garages).set({ billSendMethod: 'sms' }).where(eq(garages.id, s.garage.id)),
+      ),
+    ).toBe('23514');
   });
 });

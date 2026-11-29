@@ -80,6 +80,7 @@ export class SyncService {
               id: schema.jobPhotos.id,
               jobId: schema.jobPhotos.jobId,
               garageId: schema.jobs.garageId,
+              uploadedAt: schema.jobPhotos.uploadedAt,
             })
             .from(schema.jobPhotos)
             .innerJoin(schema.jobs, eq(schema.jobs.id, schema.jobPhotos.jobId))
@@ -139,6 +140,9 @@ export class SyncService {
       const createdIds = new Set(changes.jobs.created.map((j) => j.id));
       const acceptsChildren = new Set<string>(); // jobs saved in this push
       const newJobIds: string[] = [];
+      // Photos whose file has just been confirmed in storage: the photo worker checks them, then
+      // re-runs their job's flag checks (workers/03).
+      const newlyUploaded: string[] = [];
       const forReminders: NewJobForReminders[] = [];
       for (const job of [...changes.jobs.created, ...changes.jobs.updated]) {
         const owner = jobGarage.get(job.id);
@@ -288,6 +292,16 @@ export class SyncService {
             },
           });
       }
+      for (const photo of photos) {
+        const before = photoOwner.get(photo.id);
+        if (
+          uploaded.has(photo.id) &&
+          !before?.uploadedAt &&
+          !rejected.some((r) => r.table === 'job_photos' && r.id === photo.id)
+        ) {
+          newlyUploaded.push(photo.id);
+        }
+      }
       for (const id of changes.job_photos.deleted) {
         if (photoOwner.get(id)?.garageId === garageId) reject('job_photos', id, 'PHOTO_LOCKED');
       }
@@ -295,12 +309,13 @@ export class SyncService {
       // 6. Reminders: returned, cancelled and created from the new jobs (api/13).
       await this.reminders.applyNewJobs(tx, garageId, forReminders);
 
-      return { carRemaps, customerRemaps, newJobIds };
+      return { carRemaps, customerRemaps, newJobIds, newlyUploaded };
     });
 
-    // After commit: ask the workers to check the new jobs. If this fails, they stay `submitted` and
-    // the sweeper finds them (workers/02).
+    // After commit: ask the workers to check the new jobs and the new photo files. If this fails,
+    // sweepers find them (workers/02, workers/03).
     await this.queue.enqueueFlagChecks(saved.newJobIds);
+    await this.queue.enqueuePhotoProcessing(saved.newlyUploaded);
 
     return {
       ok: true,

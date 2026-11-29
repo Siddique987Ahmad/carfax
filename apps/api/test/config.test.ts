@@ -29,6 +29,29 @@ describe('config', () => {
     );
   });
 
+  it('live messaging needs WhatsApp or an SMS gateway, and WhatsApp needs its webhook secrets', () => {
+    expect(() => load({ MESSAGING_PROVIDER: 'live' })).toThrow(/WHATSAPP_\* or SMS_URL/);
+    expect(() => load({ MESSAGING_PROVIDER: 'live', WHATSAPP_PHONE_NUMBER_ID: '1' })).toThrow(
+      /both/,
+    );
+    const whatsapp = {
+      MESSAGING_PROVIDER: 'live',
+      WHATSAPP_PHONE_NUMBER_ID: '1',
+      WHATSAPP_ACCESS_TOKEN: 'x',
+    };
+    expect(() => load(whatsapp)).toThrow(/WHATSAPP_APP_SECRET/);
+    expect(
+      load({ ...whatsapp, WHATSAPP_APP_SECRET: 's', WHATSAPP_VERIFY_TOKEN: 'v' })
+        .MESSAGING_PROVIDER,
+    ).toBe('live');
+    expect(
+      load({ MESSAGING_PROVIDER: 'live', SMS_URL: 'https://sms.example.pk/send?to={to}' }).SMS_URL,
+    ).toBeDefined();
+    expect(() =>
+      load({ MESSAGING_PROVIDER: 'live', SMS_URL: 'https://x', SMS_SUCCESS_PATTERN: '(' }),
+    ).toThrow(/SMS_SUCCESS_PATTERN/);
+  });
+
   it('refuses short secrets', () => {
     expect(() => load({ JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
   });

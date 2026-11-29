@@ -19,11 +19,18 @@ class SendBillDto extends createZodDto(
 ) {}
 class SentBillDto extends createZodDto(
   z.object({
-    method: z.literal('wa_me'),
-    /** Open this: WhatsApp starts a chat with the customer, the bill already typed. */
-    shareLink: z.string(),
-    billUrl: z.string(),
-    text: z.string(),
+    /**
+     * wa_me: the pilot, one tap from the garage's own WhatsApp (open `shareLink`). cloud_api: the
+     * platform sends it from its WhatsApp number (garages switched by ops, workers/04).
+     */
+    method: z.enum(['wa_me', 'cloud_api']),
+    /** wa_me: open this; WhatsApp starts a chat with the customer, the bill already typed. */
+    shareLink: z.string().optional(),
+    billUrl: z.string().optional(),
+    text: z.string().optional(),
+    /** cloud_api: queued for sending; the delivery status is in the message log. */
+    status: z.literal('queued').optional(),
+    messageId: z.uuid().optional(),
     sendsToday: z.number(),
   }),
 ) {}
@@ -60,7 +67,8 @@ export class BillsController {
 
   /**
    * A WhatsApp link that opens a chat with the customer with the bill typed in, plus a link to the
-   * bill page (pilot: sent with one tap from the garage's own WhatsApp). At most 3 per job per day.
+   * bill page (pilot: sent with one tap from the garage's own WhatsApp). For a garage on the Cloud
+   * API, the bill is queued and sent for it instead. At most 3 per job per day.
    */
   @Post('jobs/:id/send-bill')
   @HttpCode(200)

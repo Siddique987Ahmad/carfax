@@ -88,7 +88,11 @@ class JobDetailDto extends createZodDto(
         takenAt: z.iso.datetime(),
         ocrReading: z.number().nullable(),
         uploaded: z.boolean(),
-        /** A 5-minute link to the photo; null until the file is uploaded. */
+        /**
+         * A 5-minute link to the photo: its display version without EXIF once the photo worker has
+         * made it (workers/03), the original until then. Null until uploaded, or if the file isn't
+         * a readable photo.
+         */
         url: z.string().nullable(),
       }),
     ),

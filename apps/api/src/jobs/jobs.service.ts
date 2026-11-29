@@ -45,6 +45,13 @@ export class JobsService {
     private readonly storage: StorageService,
   ) {}
 
+  /** The photo people see: the display version once made (no EXIF, workers/03), else the original. */
+  private photoUrl(p: typeof schema.jobPhotos.$inferSelect) {
+    if (!p.uploadedAt || p.invalidReason) return null;
+    const key = p.displayKey ?? p.storageKey;
+    return key ? this.storage.signDownload(this.storage.photosBucket, key) : null;
+  }
+
   private canSeePrices(garage: GarageContext, userId: string, createdBy: string) {
     return garage.role === 'owner' || createdBy === userId;
   }
@@ -186,10 +193,7 @@ export class JobsService {
             ocrReading: p.ocrReading,
             uploaded: p.uploadedAt !== null,
             // Valid for 5 minutes; the bucket itself is private.
-            url:
-              p.uploadedAt && p.storageKey
-                ? await this.storage.signDownload(this.storage.photosBucket, p.storageKey)
-                : null,
+            url: await this.photoUrl(p),
           })),
         ),
         flags: flags.map((f) => ({

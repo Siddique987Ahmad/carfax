@@ -8,6 +8,7 @@ import type { GarageContext } from '../access/access.decorators';
 import { getConfig } from '../config';
 import { DB } from '../db/db.module';
 import { AppError } from '../errors/app-error';
+import { QueueService } from '../queue/queue.module';
 
 /** At most this many sends per job per day, so a customer isn't spammed (api/12). */
 export const BILL_SENDS_PER_DAY = 3;
@@ -35,15 +36,27 @@ interface BillData {
 
 /**
  * Bills (api/12). In the pilot, a bill is sent with one tap from the garage's own WhatsApp: the API
- * returns a wa.me link with the bill text and a link to the bill page. Bill pages need no login and
- * show only that one job: the garage, the car, the work, the prices; never the customer's name or
- * phone, and no other visits.
+ * returns a wa.me link with the bill text and a link to the bill page. Garages that ops has
+ * switched to the Cloud API (`garages.bill_send_method`, workers/04) get the bill sent for them:
+ * the API queues it and the messages worker sends it from the platform's WhatsApp number. Bill
+ * pages need no login and show only that one job: the garage, the car, the work, the prices; never
+ * the customer's name or phone, and no other visits.
  */
 @Injectable()
 export class BillsService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly queue: QueueService,
+  ) {}
 
   async send(garage: GarageContext, userId: string, jobId: string, locale: Locale) {
+    const result = await this.prepare(garage, userId, jobId, locale);
+    // After commit: the worker reads the queued row. If queueing fails, the sweeper sends it.
+    if (result.method === 'cloud_api') await this.queue.enqueueMessage(result.messageId);
+    return result;
+  }
+
+  private prepare(garage: GarageContext, userId: string, jobId: string, locale: Locale) {
     return withGarage(this.db, garage.garageId, async (tx) => {
       const [job] = await tx.select().from(schema.jobs).where(eq(schema.jobs.id, jobId));
       if (!job) throw new AppError('NOT_FOUND', 404, 'Job not found');
@@ -62,11 +75,17 @@ export class BillsService {
       }
       // Lock the job's sends so two taps at once can't both pass the daily limit.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`bill:${jobId}`}))`);
+      // wa.me sends, plus Cloud API sends (their SMS fallbacks don't count: the customer asked once).
       const [{ sendsToday }] = (
-        await tx.execute(sql`select count(*)::int as "sendsToday" from bill_sends
-          where job_id = ${jobId} and created_at > now() - interval '1 day'`)
-      ).rows as [{ sendsToday: number }];
-      if (sendsToday >= BILL_SENDS_PER_DAY) {
+        await tx.execute(sql`select
+            (select count(*) from bill_sends where job_id = ${jobId} and method = 'wa_me'
+              and created_at > now() - interval '1 day')
+          + (select count(*) from messages where job_id = ${jobId} and kind = 'bill'
+              and fallback_for_id is null and created_at > now() - interval '1 day')
+          as "sendsToday"`)
+      ).rows as [{ sendsToday: string | number }];
+      const sentToday = Number(sendsToday);
+      if (sentToday >= BILL_SENDS_PER_DAY) {
         throw new AppError(
           'RATE_LIMITED',
           429,
@@ -75,6 +94,30 @@ export class BillsService {
             limit: BILL_SENDS_PER_DAY,
           },
         );
+      }
+
+      const [{ billSendMethod }] = (await tx
+        .select({ billSendMethod: schema.garages.billSendMethod })
+        .from(schema.garages)
+        .where(eq(schema.garages.id, garage.garageId))) as [{ billSendMethod: string }];
+      if (billSendMethod === 'cloud_api') {
+        const [message] = await tx
+          .insert(schema.messages)
+          .values({
+            kind: 'bill',
+            garageId: garage.garageId,
+            jobId,
+            customerId: job.customerId,
+            requestedBy: userId,
+            locale,
+          })
+          .returning({ id: schema.messages.id });
+        return {
+          method: 'cloud_api' as const,
+          status: 'queued' as const,
+          messageId: message!.id,
+          sendsToday: sentToday + 1,
+        };
       }
 
       const token = randomBytes(24).toString('base64url');
@@ -94,7 +137,7 @@ export class BillsService {
         shareLink: `https://wa.me/${number}?text=${encodeURIComponent(text)}`,
         billUrl,
         text,
-        sendsToday: sendsToday + 1,
+        sendsToday: sentToday + 1,
       };
     });
   }

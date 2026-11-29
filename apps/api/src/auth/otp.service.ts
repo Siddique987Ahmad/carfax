@@ -3,7 +3,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { getConfig } from '../config';
 import { AppError } from '../errors/app-error';
-import { InjectMessaging, type MessageSender } from '../messaging/messaging.module';
+import type { Locale } from '@carfax/i18n';
+import { type LoginFallback, MessagingService } from '../messaging/messaging.module';
 import { REDIS } from '../redis/redis.module';
 
 export const OTP_TTL_SECONDS = 5 * 60; // tech doc: codes expire in 5 minutes
@@ -33,7 +34,7 @@ return {'ok', redis.call('HGET', KEYS[1], 'hash'), tostring(tonumber(ARGV[1]) - 
 export class OtpService {
   constructor(
     @Inject(REDIS) private readonly redis: Redis,
-    @InjectMessaging() private readonly messaging: MessageSender,
+    private readonly messaging: MessagingService,
   ) {}
 
   private key(audience: Audience, phone: string) {
@@ -46,8 +47,15 @@ export class OtpService {
       .digest('hex');
   }
 
-  /** Sends a new code (replacing any earlier one), at most 3 per phone per 15 minutes. */
-  async request(phone: string, audience: Audience): Promise<{ expiresInSeconds: number }> {
+  /**
+   * Sends a new code (replacing any earlier one), at most 3 per phone per 15 minutes: on WhatsApp,
+   * or by SMS if WhatsApp refuses it or the app asks for SMS ("send by SMS instead").
+   */
+  async request(
+    phone: string,
+    audience: Audience,
+    opts: { channel?: 'sms'; locale?: Locale } = {},
+  ): Promise<{ expiresInSeconds: number }> {
     const limitKey = `otp-requests:${phone}`;
     const count = await this.redis.incr(limitKey);
     if (count === 1) await this.redis.expire(limitKey, OTP_REQUEST_WINDOW_SECONDS);
@@ -58,6 +66,31 @@ export class OtpService {
       });
     }
 
+    const code = await this.newCode(phone, audience);
+    await this.messaging.sendLoginCode(phone, code, {
+      audience,
+      locale: opts.locale,
+      channels: opts.channel === 'sms' ? ['sms'] : undefined,
+    });
+    return { expiresInSeconds: OTP_TTL_SECONDS };
+  }
+
+  /**
+   * WhatsApp reported (by webhook) that it couldn't deliver a code: send a new one by SMS (workers/04).
+   * Not counted against the phone's limit, since the person never got the first one; the webhook
+   * handler makes sure it happens once per message.
+   */
+  async resendBySms(fallback: LoginFallback): Promise<void> {
+    const code = await this.newCode(fallback.phone, fallback.audience);
+    await this.messaging.sendLoginCode(fallback.phone, code, {
+      audience: fallback.audience,
+      locale: fallback.locale,
+      channels: ['sms'],
+      fallbackForId: fallback.messageId,
+    });
+  }
+
+  private async newCode(phone: string, audience: Audience): Promise<string> {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.redis
       .multi()
@@ -65,8 +98,7 @@ export class OtpService {
       .hset(this.key(audience, phone), { hash: this.hash(audience, phone, code), attempts: 0 })
       .expire(this.key(audience, phone), OTP_TTL_SECONDS)
       .exec();
-    await this.messaging.sendLoginCode(phone, code);
-    return { expiresInSeconds: OTP_TTL_SECONDS };
+    return code;
   }
 
   /** Checks a code. Succeeds once: a used, expired or locked code is refused. */

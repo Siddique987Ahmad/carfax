@@ -1,16 +1,16 @@
 # workers — background jobs
 
-Code: `workers/`. Stack: BullMQ + Redis, the same Docker image as the API, Drizzle through `packages/db`. Messaging lives in `packages/messaging` (shared with the API for OTPs).
+Code: `workers/`. Stack: BullMQ + Redis, the same Docker image as the API, Drizzle through `packages/db`. Messaging lives in `packages/messaging` (shared with the API for OTPs). Queue names, job types and defaults live in `packages/queue` (workers/01).
 
 Each plan can be built and tested on its own. Build them one at a time, in this order. Statuses: `planned` → `in progress` → `done`.
 
 ## Pre-pilot
 | # | Plan | Status |
 |---|---|---|
-| 01 | [Worker skeleton](01-skeleton.md) | planned |
-| 02 | [Job flag checks](02-flag-checks.md) | planned |
-| 03 | [Photo processing](03-photo-processing.md) | planned |
-| 04 | [Messaging: WhatsApp, SMS and bills](04-messaging.md) | planned |
+| 01 | [Worker skeleton](01-skeleton.md) | done |
+| 02 | [Job flag checks](02-flag-checks.md) | done |
+| 03 | [Photo processing](03-photo-processing.md) | done |
+| 04 | [Messaging: WhatsApp, SMS and bills](04-messaging.md) | in progress (code done; waiting for accounts) |
 
 ## During the pilot
 | # | Plan | Status |

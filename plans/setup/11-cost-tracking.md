@@ -8,7 +8,7 @@ Running costs are known each month and compared with the tech doc's estimate (ab
 ## Decisions
 - **One monthly table** of every service's cost: hosting, database, Redis, storage, Vercel, Expo, Sentry, WhatsApp, SMS, payment fees, domain and email.
 - **Billing alerts** on every provider that supports them, set just above the expected monthly amount.
-- **Message costs come from the message log** (workers/04), so WhatsApp and SMS spend can be split by kind: OTP, bill or reminder.
+- **Message costs come from the message log** (workers/04), so WhatsApp and SMS spend can be split by kind: OTP, bill or reminder. Sum `messages.cost_estimate_pkr` by `kind` and `channel`; first replace the placeholder rates in `COST_ESTIMATES_PKR` (`@carfax/messaging`) with real prices.
 - **Cost per active garage** is the number to watch: running costs ÷ active garages.
 
 ## Scope

@@ -6,6 +6,7 @@ Status: planned · Phase: pilot · Depends on: workers/04
 Customers get a WhatsApp reminder when their next service is due, and we measure whether they came back, since that's the main reason garages keep using the app.
 
 ## Decisions
+- **From workers/04:** send reminders through the `messages` outbox: insert a `queued` row with `kind: 'reminder'` and queue `messages` / `send { messageId }`; add the reminder case to `sendQueuedMessage` (`workers/src/messages/send.ts`, today it marks other kinds `unsupported_kind`), a `reminderMessage` template in `@carfax/messaging`, and the template to submit to Meta. The SMS fallback, webhook statuses, costs and sweeper then work as for bills.
 - **From api/13:** reminders are already created, cancelled and marked `returned` in the sync push (not at approval, as written below); this item adds **auto-send** (the per-garage setting, quiet hours 10:00–19:00, STOP opt-out) on top, through workers/04's Cloud API. Reuse `reminder.*` texts from `@carfax/i18n` and `REMINDER_RETURN_WINDOW_DAYS`.
 - **A reminder is scheduled when a job is approved,** based on its work type: oil change after 90 days by default, other types per a table in shared code. The garage can change the date or turn it off on the job card.
 - **Two modes, chosen per garage** (the tech doc's "send now or auto-send"):

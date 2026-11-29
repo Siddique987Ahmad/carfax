@@ -16,7 +16,7 @@ Ops can fix a wrong make, model, plate or odometer value, and every fix is recor
 **In:**
 - API: `PATCH /admin/cars/:id` and `PATCH /admin/jobs/:id/fields` with a note
 - UI: edit dialogs on the car detail page, a "changed by ops" marker on edited values, and a history of changes per car
-- Queue a workers/02 flag check after each edit
+- Queue a workers/02 flag check after each edit: `QueueService.enqueueCarCheck(carId)` (built in workers/02), after the transaction commits
 
 **Out (later items):**
 - Edits that come from disputes (admin/16 uses this same endpoint)

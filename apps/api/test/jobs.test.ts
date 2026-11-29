@@ -182,6 +182,47 @@ describe('one job', () => {
     expect(Buffer.from(await download.arrayBuffer()).equals(bytes)).toBe(true);
   });
 
+  it('once the photo worker has made its versions, the link is to the display version; an invalid file has none', async () => {
+    const j = await job({ date: '2026-10-13' });
+    const storage = t.app.get(StorageService);
+    const key = `jobs/${A.garage.id}/${j.id}/display-test.display.jpg`;
+    const display = Buffer.from([0xff, 0xd8, 9, 9, 9]);
+    const url = await storage.signUpload(
+      storage.photosBucket,
+      key,
+      'image/jpeg',
+      display.length,
+      60,
+    );
+    await fetch(url, { method: 'PUT', body: display, headers: { 'content-type': 'image/jpeg' } });
+    const now = new Date();
+    await t.db.insert(schema.jobPhotos).values([
+      {
+        jobId: j.id,
+        kind: 'odometer',
+        takenAt: now,
+        storageKey: `jobs/${A.garage.id}/${j.id}/display-test.jpg`,
+        uploadedAt: now,
+        processedAt: now,
+        thumbKey: key.replace('.display.', '.thumb.'),
+        displayKey: key,
+      },
+      {
+        jobId: j.id,
+        kind: 'after',
+        takenAt: new Date(now.getTime() + 1000),
+        storageKey: `jobs/${A.garage.id}/${j.id}/invalid-test.jpg`,
+        uploadedAt: now,
+        processedAt: now,
+        invalidReason: 'not_jpeg',
+      },
+    ]);
+    const res = await owner.get(`/v1/jobs/${j.id}`).expect(200);
+    const download = await fetch(res.body.photos[0].url);
+    expect(Buffer.from(await download.arrayBuffer()).equals(display)).toBe(true);
+    expect(res.body.photos[1]).toMatchObject({ kind: 'after', uploaded: true, url: null });
+  });
+
   it('a photo not uploaded yet has no link', async () => {
     const j = await job({ date: '2026-10-11' });
     await t.db

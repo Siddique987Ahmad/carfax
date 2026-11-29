@@ -17,7 +17,7 @@ When the same car exists twice (typed plate vs scanned plate, plate vs chassis, 
 **In:**
 - DB: `cars.merged_into_id` (nullable, self-reference)
 - API: `GET /admin/cars/duplicates` (suggestions), `POST /admin/cars/merge` (as in the tech doc: keep id, merge id, note), `POST /admin/cars/merge/:auditId/undo`
-- Merge moves jobs, report orders, disputes and reminders to the kept car in one transaction, then runs the flag checks again
+- Merge moves jobs, report orders, disputes and reminders to the kept car in one transaction, then runs the flag checks again (`QueueService.enqueueCarCheck(keptCarId)` after commit, from workers/02)
 - UI: "Merge with…" on the car page, a suggestions list, the preview, and confirm
 
 **Out (later items):**

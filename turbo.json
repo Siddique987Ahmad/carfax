@@ -25,7 +25,19 @@
     "JWT_SECRET",
     "OTP_SECRET",
     "S3_PUBLIC_ENDPOINT",
-    "PUBLIC_WEB_URL"
+    "PUBLIC_WEB_URL",
+    "WORKER_CONCURRENCY",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_API_VERSION",
+    "WHATSAPP_APP_SECRET",
+    "WHATSAPP_VERIFY_TOKEN",
+    "SMS_URL",
+    "SMS_BODY",
+    "SMS_API_KEY",
+    "SMS_SENDER",
+    "SMS_SUCCESS_PATTERN",
+    "SMS_ID_PATTERN"
   ],
   "tasks": {
     "build": {
@@ -48,6 +60,11 @@
       "cache": false
     },
     "@carfax/api#dev": {
+      "dependsOn": ["@carfax/db#db:migrate"],
+      "cache": false,
+      "persistent": true
+    },
+    "@carfax/workers#dev": {
       "dependsOn": ["@carfax/db#db:migrate"],
       "cache": false,
       "persistent": true

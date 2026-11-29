@@ -15,7 +15,7 @@ Every outside account the product needs is applied for in week 1, because approv
 |---|---|---|---|
 | Domain (`.pk` via PKNIC, plus `.com`) | Website, email, verification | Week 1 | Blocks the rest |
 | Meta Business verification + WhatsApp Business Cloud API | OTP, bills, reminders | Pilot (week 9) | Message templates also need approval (workers/04) |
-| SMS gateway (local provider) | OTP and message fallback | Pilot (week 9) | Compare price per SMS and delivery to all networks |
+| SMS gateway (local provider) | OTP and message fallback | Pilot (week 9) | Compare price per SMS and delivery to all networks. The code takes any HTTP gateway through `SMS_*` settings (workers/04) |
 | JazzCash merchant account | Report payments | Reports launch | Check: refund API? |
 | Easypaisa merchant account | Report payments | Reports launch | Check: refund API? |
 | Card gateway (Safepay or PayFast) | Card payments | Reports launch | Compare fees and onboarding time |

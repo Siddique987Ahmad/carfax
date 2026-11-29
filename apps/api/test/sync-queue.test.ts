@@ -4,6 +4,8 @@ import type { Queue } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueueService } from '../src/queue/queue.module';
+import { StorageService } from '../src/storage/storage.module';
+import { photoKey } from '../src/uploads/uploads.controller';
 import { createGarage, nextPlate } from './factories';
 import { startTestApp, type TestApp } from './harness';
 
@@ -11,10 +13,13 @@ import { startTestApp, type TestApp } from './harness';
 let t: TestApp;
 let http: Awaited<ReturnType<TestApp['asUser']>>['http'];
 let queue: Queue;
+let garageId: string;
 beforeAll(async () => {
   t = await startTestApp();
-  http = (await t.asUser((await createGarage(t.db)).owner.phone)).http;
-  queue = (t.app.get(QueueService) as unknown as { flagChecks: Queue }).flagChecks;
+  const g = await createGarage(t.db);
+  garageId = g.garage.id;
+  http = (await t.asUser(g.owner.phone)).http;
+  queue = t.app.get(QueueService).client.queue('flag-checks');
 });
 afterAll(async () => {
   await t?.close();
@@ -64,5 +69,59 @@ describe('flag checks for new jobs', () => {
     expect(row!.status).toBe('submitted');
     expect(t.logs.join('\n')).toContain("couldn't queue flag checks");
     spy.mockRestore();
+  });
+});
+
+describe('photo processing and re-checks', () => {
+  it('a photo is queued for processing once its file is confirmed in storage, and only then', async () => {
+    const { job, body } = oneJob();
+    const photo = randomUUID();
+    const key = photoKey(garageId, job, photo);
+    const row = {
+      id: photo,
+      job_id: job,
+      kind: 'odometer',
+      taken_at: Date.now(),
+      storage_key: key,
+    };
+    await http
+      .post('/v1/sync/push')
+      .send({ changes: { ...body.changes, job_photos: { created: [row] } } })
+      .expect(200);
+    const photos = t.app.get(QueueService).client.queue('photos');
+    expect(await photos.getJob(photo)).toBeUndefined(); // the file isn't there yet
+
+    // Resent before the file is in storage: nothing new.
+    await http
+      .post('/v1/sync/push')
+      .send({ changes: { job_photos: { updated: [row] } } })
+      .expect(200);
+    expect(await photos.getJob(photo)).toBeUndefined();
+
+    const storage = t.app.get(StorageService);
+    const file = Buffer.from([0xff, 0xd8, 1, 2, 3]);
+    const url = await storage.signUpload(storage.photosBucket, key, 'image/jpeg', file.length, 60);
+    await fetch(url, { method: 'PUT', body: file, headers: { 'content-type': 'image/jpeg' } });
+    await http
+      .post('/v1/sync/push')
+      .send({ changes: { job_photos: { updated: [row] } } })
+      .expect(200);
+    expect((await photos.getJob(photo))?.data).toEqual({ photoId: photo });
+    // A later resend adds nothing: it was already confirmed.
+    await photos.remove(photo);
+    await http
+      .post('/v1/sync/push')
+      .send({ changes: { job_photos: { updated: [row] } } })
+      .expect(200);
+    expect(await photos.getJob(photo)).toBeUndefined();
+  });
+
+  it('a car re-check (after an ops edit) is queued every time', async () => {
+    const carId = randomUUID();
+    const service = t.app.get(QueueService);
+    await service.enqueueCarCheck(carId);
+    await service.enqueueCarCheck(carId);
+    const queued = (await queue.getJobs(['waiting'])).filter((j) => j.name === 'check-car');
+    expect(queued.map((j) => j.data)).toEqual([{ carId }, { carId }]);
   });
 });

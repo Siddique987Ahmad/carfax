@@ -5,6 +5,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import type { DestinationStream } from 'pino';
 import { AccessGuard } from './access/access.guard';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { BillsModule } from './bills/bills.module';
 import { CarsModule } from './cars/cars.module';
@@ -23,6 +24,7 @@ import { QueueModule } from './queue/queue.module';
 import { StorageModule } from './storage/storage.module';
 import { SyncModule } from './sync/sync.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { WebhooksModule } from './webhooks/webhooks.module';
 
 export interface AppModuleOptions {
   /** Where logs go; tests pass an in-memory stream. Defaults to stdout. */
@@ -48,6 +50,8 @@ export interface AppModuleOptions {
     CustomersModule,
     BillsModule,
     RemindersModule,
+    AdminModule,
+    WebhooksModule,
   ],
   controllers: [HealthController],
   providers: [

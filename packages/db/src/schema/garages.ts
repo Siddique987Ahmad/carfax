@@ -42,11 +42,18 @@ export const garages = pgTable(
     statusChangedAt: timestamp({ withTimezone: true }),
     /** 0–100, recalculated nightly from flags and reviews (admin/15), never typed by hand. */
     trustScore: integer().notNull().default(100),
+    /**
+     * How the garage's bills go out (api/12, workers/04): 'wa_me', one tap from the garage's own
+     * WhatsApp (the pilot), or 'cloud_api', sent by the platform's WhatsApp number once Meta has
+     * approved the bill template. Ops switches it per garage.
+     */
+    billSendMethod: text().notNull().default('wa_me'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     check('garages_trust_score_range', sql`${t.trustScore} BETWEEN 0 AND 100`),
+    check('garages_bill_send_method', sql`${t.billSendMethod} IN ('wa_me', 'cloud_api')`), // BILL_SEND_METHODS
     check('garages_lat_range', sql`${t.lat} BETWEEN -90 AND 90`),
     check('garages_lng_range', sql`${t.lng} BETWEEN -180 AND 180`),
     index().on(t.status, t.city),

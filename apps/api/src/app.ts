@@ -14,6 +14,9 @@ export async function createApp(
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(options), {
     bufferLogs: true,
     preview: options.preview ?? false,
+    // Keeps each request's raw body next to the parsed one: the WhatsApp webhook's signature is
+    // over the exact bytes (workers/04).
+    rawBody: true,
   });
   if (!options.preview) {
     app.useLogger(app.get(Logger));

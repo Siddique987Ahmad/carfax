@@ -5,7 +5,7 @@ import type Redis from 'ioredis';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { resetConfigForTests } from '../src/config';
-import { MESSAGING, type MemorySender } from '../src/messaging/messaging.module';
+import { MessagingService } from '../src/messaging/messaging.module';
 import { REDIS } from '../src/redis/redis.module';
 
 export interface TestApp {
@@ -70,7 +70,7 @@ export async function startTestApp(
   await app.init();
 
   const http = request(app.getHttpServer());
-  const lastCode = (phone: string) => app.get<MemorySender>(MESSAGING).lastCode(phone);
+  const lastCode = (phone: string) => app.get(MessagingService).lastCode(phone);
   // One sign-in per phone and audience, reused: the real API allows only 3 codes per phone per
   // 15 minutes, and access is re-checked against the database on every request anyway.
   const sessions = new Map<string, Awaited<ReturnType<TestApp['asUser']>>>();

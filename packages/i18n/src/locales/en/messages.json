@@ -1,0 +1,5 @@
+{
+  "loginCodeSms": "{code} is your Carfax code. It expires in 5 minutes. Never share it with anyone.",
+  "billSms": "{garage}: bill for {car} ({plate}), total Rs. {amount}. View it: {link}",
+  "billTemplate": "{{1}}: your bill for {{2}} ({{3}}) on {{4}} is ready. Total: Rs. {{5}}. View the full bill: {{6}}"
+}

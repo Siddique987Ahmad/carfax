@@ -17,6 +17,8 @@ export const ADMIN_PERMISSIONS = {
   'dealers.manage': ['admin'],
   'team.manage': ['admin'],
   'audit.view': ['admin'],
+  /** Background job queues: counts, the failed list, retrying (workers/01). */
+  'queues.manage': ['admin'],
 } as const satisfies Record<string, readonly AdminRole[]>;
 
 export type AdminPermission = keyof typeof ADMIN_PERMISSIONS;

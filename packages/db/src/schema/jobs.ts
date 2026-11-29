@@ -161,6 +161,20 @@ export const jobPhotos = pgTable(
     lat: numeric({ precision: 9, scale: 6, mode: 'number' }),
     lng: numeric({ precision: 9, scale: 6, mode: 'number' }),
     gpsAccuracyM: real(),
+    /**
+     * Set by the photo worker (workers/03) once it has read the file: either both smaller versions
+     * exist (EXIF removed, for review screens), or the file is invalid (not a readable JPEG).
+     * The original at `storage_key` is never changed: it's the evidence.
+     */
+    processedAt: timestamp({ withTimezone: true }),
+    thumbKey: text(),
+    displayKey: text(),
+    /** Why the file can't be used, e.g. 'not_jpeg'. An invalid odometer photo counts as no photo. */
+    invalidReason: text(),
+    /** What the file's own EXIF says, compared with the app's capture data (PHOTO_METADATA_MISMATCH). */
+    exifTakenAt: timestamp({ withTimezone: true }),
+    exifLat: numeric({ precision: 9, scale: 6, mode: 'number' }),
+    exifLng: numeric({ precision: 9, scale: 6, mode: 'number' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
@@ -174,7 +188,24 @@ export const jobPhotos = pgTable(
     check('job_photos_lat_range', sql`${t.lat} BETWEEN -90 AND 90`),
     check('job_photos_lng_range', sql`${t.lng} BETWEEN -180 AND 180`),
     check('job_photos_gps_accuracy', sql`${t.gpsAccuracyM} >= 0`),
+    check(
+      'job_photos_processed_after_upload',
+      sql`${t.processedAt} IS NULL OR ${t.uploadedAt} IS NOT NULL`,
+    ),
+    check(
+      'job_photos_processed_result',
+      sql`(${t.processedAt} IS NULL AND ${t.thumbKey} IS NULL AND ${t.displayKey} IS NULL AND ${t.invalidReason} IS NULL)
+        OR (${t.processedAt} IS NOT NULL AND ${t.invalidReason} IS NULL AND ${t.thumbKey} IS NOT NULL AND ${t.displayKey} IS NOT NULL)
+        OR (${t.processedAt} IS NOT NULL AND ${t.invalidReason} IS NOT NULL AND ${t.thumbKey} IS NULL AND ${t.displayKey} IS NULL)`,
+    ),
+    check('job_photos_invalid_reason_format', sql`${t.invalidReason} ~ '^[a-z][a-z_]{1,39}$'`),
+    check('job_photos_exif_lat_range', sql`${t.exifLat} BETWEEN -90 AND 90`),
+    check('job_photos_exif_lng_range', sql`${t.exifLng} BETWEEN -180 AND 180`),
     index().on(t.jobId),
+    // The photo sweeper: uploaded files not processed yet (workers/03).
+    index('job_photos_unprocessed')
+      .on(t.uploadedAt)
+      .where(sql`${t.uploadedAt} IS NOT NULL AND ${t.processedAt} IS NULL`),
     pgPolicy('job_photos_garage_isolation', {
       for: 'all',
       // Through the parent job: jobs has its own policy, so this only finds the garage's jobs.

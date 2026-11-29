@@ -25,7 +25,7 @@ Jobs saved on a phone without internet reach the server safely when it reconnect
   - **Photos can be added to a job synced earlier** (evidence only grows), never deleted. A resent photo row can only fill in the upload state; its time, place and reading can't change.
   - **Ownership checks run before the transaction** in system scope (which job and photo ids exist in which garage), because row-level security hides other garages' rows inside it; file checks in storage run there too, 20 at a time.
   - **Request bodies up to 1 MB** (Express's default is 100 kB; 50 jobs with items are bigger).
-  - **Queueing uses BullMQ** (`QUEUES.flagChecks` in `@carfax/shared`, one queue entry per job id), best effort with a 2-second limit. `msgpackr-extract` (an optional native speed-up) is denied in `pnpm-workspace.yaml`.
+  - **Queueing uses BullMQ** (`QUEUES.flagChecks`, now in `@carfax/queue` (workers/01), one queue entry per job id), best effort with a 2-second limit. `msgpackr-extract` (an optional native speed-up) is denied in `pnpm-workspace.yaml`.
   - **Reminder rows are created by api/13,** which owns their rules, by hooking into this push.
   - **Sync record schemas** (`SyncPushSchema` and friends in `packages/shared/src/sync.ts`) use WatermelonDB's raw format: snake_case columns, times in milliseconds; WatermelonDB's `_status`/`_changed` are dropped.
 
@@ -56,6 +56,7 @@ Jobs saved on a phone without internet reach the server safely when it reconnect
 - [x] A batch with one bad record is refused as a whole with a readable error code, when the record is malformed (`VALIDATION_FAILED` with the path); a valid record that can never be accepted is listed in `rejected` instead (see Decisions)
 - [x] An offline-created car that already exists is remapped, and its jobs land on the existing car (also jobs sent later with the old id)
 - [x] Every new job gets a flag check, even when Redis was down during the push: queued once per new job; when queueing fails, the push succeeds and the job stays `submitted` for the sweeper, which workers/02 builds
+- [x] (workers/03) A photo is queued for processing once a push confirms its file is in storage; the photo worker then re-runs its job's flag checks
 
 ## Open questions
 - ~~If a mechanic made a mistake after submitting, how do they ask for a fix?~~ Decided Nov 27, 2026: a "request correction" from the app that lands in the admin review queue. Planned as api/08b.

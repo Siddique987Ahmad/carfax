@@ -6,6 +6,7 @@ Status: planned · Phase: pre-pilot (by week 9) · Depends on: setup/09
 The team finds out about errors, downtime and stuck background jobs before garages call, which the pilot's "bugs fixed same day" promise depends on.
 
 ## Decisions
+- **From workers/01:** alert when the Redis key `worker:heartbeat` is older than 5 minutes (workers down or stuck), and on queue counts from `GET /v1/admin/queues` (failed > 0, or waiting growing).
 - **Sentry** for errors in the API, workers, admin, public site and garage app (tech doc), with releases tagged so errors point to the right version.
 - **Uptime check** on `api.<domain>.pk/v1/health` every minute (a free uptime service).
 - **Alerts on what hurts garages and buyers:**

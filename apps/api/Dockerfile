@@ -9,10 +9,16 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/db/package.json packages/db/
+COPY packages/queue/package.json packages/queue/
+COPY packages/i18n/package.json packages/i18n/
+COPY packages/messaging/package.json packages/messaging/
 RUN COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --filter @carfax/api...
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/db packages/db
+COPY packages/queue packages/queue
+COPY packages/i18n packages/i18n
+COPY packages/messaging packages/messaging
 COPY apps/api apps/api
 RUN pnpm --filter @carfax/api build
 # Production dependencies only. The @carfax/* packages are already compiled into dist.

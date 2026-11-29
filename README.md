@@ -18,6 +18,7 @@ packages/
   i18n/            Urdu and English text
   tailwind-config/ Shared Tailwind theme (Tailwind 4 theme.css + Tailwind 3 preset)
   db/              Drizzle schema, migrations and the database client
+  queue/           Background job queues: names, job types, defaults, the client
                    Later: api-client
 workers/        BullMQ background jobs: flags, photos, messages, report PDFs
 infra/          Docker and deployment files

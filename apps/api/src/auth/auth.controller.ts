@@ -16,7 +16,15 @@ const AudienceSchema = z
   .describe('garage: the mobile app; web: the public website');
 
 class RequestCodeDto extends createZodDto(
-  z.object({ phone: PakistanMobileSchema, audience: AudienceSchema }),
+  z.object({
+    phone: PakistanMobileSchema,
+    audience: AudienceSchema,
+    channel: z
+      .literal('sms')
+      .optional()
+      .describe('Only SMS, e.g. after "Send by SMS instead". Default: WhatsApp, then SMS.'),
+    language: z.enum(['en', 'ur']).default('en').describe('Language of the message'),
+  }),
 ) {}
 class VerifyCodeDto extends createZodDto(
   z.object({
@@ -93,7 +101,10 @@ export class AuthController {
   @HttpCode(200)
   @ApiOkResponse({ type: CodeSentDto })
   async requestCode(@Body() body: RequestCodeDto) {
-    const { expiresInSeconds } = await this.auth.requestCode(body.phone, body.audience);
+    const { expiresInSeconds } = await this.auth.requestCode(body.phone, body.audience, {
+      channel: body.channel,
+      locale: body.language,
+    });
     return { sent: true as const, expiresInSeconds };
   }
 

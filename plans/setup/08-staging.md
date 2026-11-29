@@ -6,7 +6,9 @@ Status: planned · Phase: pre-pilot (by week 8) · Depends on: setup/05, setup/0
 Every merge to `main` deploys automatically to a staging copy of the whole system, so features are tested on real hosting before pilot garages use them.
 
 ## Decisions
-- **Photo storage (from api/07):** a private R2 bucket per environment (`S3_BUCKET_PHOTOS`), no public access. The mobile app needs no CORS (native uploads); add CORS only if a web page ever uploads directly. Set `S3_ENDPOINT` to the account's R2 endpoint, `S3_REGION=auto`, `S3_FORCE_PATH_STYLE=false`.
+- **Two images (from workers/01):** `apps/api/Dockerfile` and `workers/Dockerfile`, both built from the repo root. Stop workers with enough time for running jobs (`--stop-timeout`, e.g. 60 s): they finish on SIGTERM.
+- **Photo storage (from api/07):** a private R2 bucket per environment (`S3_BUCKET_PHOTOS`), no public access. The mobile app needs no CORS (native uploads); add CORS only if a web page ever uploads directly. Set `S3_ENDPOINT` to the account's R2 endpoint, `S3_REGION=auto`, `S3_FORCE_PATH_STYLE=false`. The workers need the same `S3_*` photo settings as the API (workers/03 reads originals and writes smaller versions).
+- **Messaging (from workers/04):** `MESSAGING_PROVIDER=live` with the same `WHATSAPP_*` and `SMS_*` settings on the API and the workers, and `PUBLIC_WEB_URL` on both. In the Meta app, set the webhook to `https://<api>/v1/webhooks/whatsapp` with `WHATSAPP_VERIFY_TOKEN`, subscribe to `messages`, and give the API `WHATSAPP_APP_SECRET`. Then send real test messages to Jazz, Zong, Telenor and Ufone numbers (workers/04 step 6).
 - **Hosting as in the tech doc:**
   - API and workers: Render, Railway or DigitalOcean (Docker)
   - Postgres: managed Postgres with backups

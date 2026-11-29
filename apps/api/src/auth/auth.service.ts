@@ -1,4 +1,5 @@
 import { type Db, schema, withSystem } from '@carfax/db';
+import type { Locale } from '@carfax/i18n';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DB } from '../db/db.module';
@@ -15,8 +16,8 @@ export class AuthService {
     private readonly tokens: TokenService,
   ) {}
 
-  requestCode(phone: string, audience: Audience) {
-    return this.otp.request(phone, audience);
+  requestCode(phone: string, audience: Audience, opts: { channel?: 'sms'; locale?: Locale } = {}) {
+    return this.otp.request(phone, audience, opts);
   }
 
   /**

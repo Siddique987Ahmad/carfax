@@ -1,5 +1,6 @@
 export * from './constants/car-models';
 export * from './constants/cities';
+export * from './constants/messaging';
 export * from './constants/permissions';
 export * from './constants/roles';
 export * from './constants/statuses';
@@ -8,6 +9,5 @@ export * from './schemas/common';
 export * from './utils/identifiers';
 export * from './errors';
 export * from './sync';
-export * from './queues';
 export * from './corrections';
 export * from './reminders';

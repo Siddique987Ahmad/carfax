@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkMessagingConfig, messagingEnv } from '@carfax/messaging';
 import { z } from 'zod';
 
 // Locally, read the repo's .env (pnpm env:init). Real environments pass variables directly.
@@ -24,10 +25,10 @@ const ConfigSchema = z
     /** Keys the HMAC of login codes in Redis, so a stored hash can't be reversed (api/03). */
     OTP_SECRET: z.string().min(32),
     /**
-     * How login codes are delivered. console: printed to the terminal (local only). memory: kept for
-     * tests. WhatsApp and SMS arrive with workers/04 once the business accounts are approved.
+     * How login codes are delivered (workers/04): MESSAGING_PROVIDER (console, memory, live), the
+     * WhatsApp Cloud API and SMS gateway settings, and the webhook secrets. See @carfax/messaging.
      */
-    MESSAGING_PROVIDER: z.enum(['console', 'memory']).default('console'),
+    ...messagingEnv,
     /** Photo storage: Cloudflare R2 in real environments, SeaweedFS locally (setup/03). */
     S3_ENDPOINT: z.url(),
     /**
@@ -47,13 +48,21 @@ const ConfigSchema = z
     /** Only to check the app isn't given the owner's connection by mistake. */
     MIGRATION_DATABASE_URL: z.url().optional(),
   })
-  .refine(
-    (c) => c.NODE_ENV !== 'production' || !['console', 'memory'].includes(c.MESSAGING_PROVIDER),
-    {
-      message: 'MESSAGING_PROVIDER console/memory would never deliver login codes in production',
-      path: ['MESSAGING_PROVIDER'],
-    },
-  )
+  .superRefine((c, ctx) => {
+    for (const [path, message] of checkMessagingConfig(c))
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    if (
+      c.MESSAGING_PROVIDER === 'live' &&
+      c.WHATSAPP_PHONE_NUMBER_ID &&
+      !(c.WHATSAPP_APP_SECRET && c.WHATSAPP_VERIFY_TOKEN)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WHATSAPP_APP_SECRET'],
+        message: 'the delivery webhook needs WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN',
+      });
+    }
+  })
   .refine((c) => c.DATABASE_URL !== c.MIGRATION_DATABASE_URL, {
     message:
       'DATABASE_URL must be the app user (carfax_app), not the migration owner: the owner bypasses row-level security',
