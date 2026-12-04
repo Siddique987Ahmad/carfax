@@ -1,6 +1,6 @@
 # admin/06 — Session, route guards and roles
 
-Status: planned · Phase: pre-pilot · Depends on: admin/05
+Status: done (Dec 5, 2026) · Phase: pre-pilot · Depends on: admin/05
 
 ## Goal
 A signed-in admin stays signed in safely, and each role sees only the screens and buttons it's allowed to use.
@@ -22,6 +22,30 @@ A signed-in admin stays signed in safely, and each role sees only the screens an
 | Refunds, dealer credits | ✓ | — | — |
 | Team and audit log | ✓ | — | — |
 
+### Decided while building (Dec 5, 2026)
+- **The permission map was already there:** `ADMIN_PERMISSIONS` and `can()` in `@carfax/shared` (api/04). The API guard and the admin UI both read it; nothing was moved.
+- **The refresh cookie `carfax_admin_refresh`:**
+  - `HttpOnly`, `SameSite=Strict`, `Secure` in production, `Path=/v1/auth`.
+  - It has its own name, separate from the website's `carfax_refresh`, so one browser can be signed in to both.
+  - It's set by `/v1/auth/2fa/verify`, `/2fa/recovery` and `/refresh`. Admin responses no longer contain `refreshToken`.
+  - `POST /v1/auth/refresh` and `/logout` take `{ audience: 'admin' }` to read this cookie instead of the website's.
+- **12 hours, counted from sign-in:** refreshing doesn't extend it. Every rotated token keeps the first token's `expires_at` (`ADMIN_REFRESH_HOURS`). Staff sign in once per working day.
+- **CORS now allows credentials** (`credentials: true`), still only for the origins in `CORS_ORIGINS` (or the local Vite ports in development). `localhost:5173` and `localhost:3000` count as the same site, so the Strict cookie also works in development.
+- **Session in the app:**
+  - `src/auth/session.ts` is a small store read with `useSyncExternalStore`. It has the states `unknown`, `loading`, `signedOut`, `expired` and `signedIn` (the latter holding the user from `/v1/auth/me`).
+  - On load, the first guard calls `restoreSession()`: a refresh from the cookie, then `/me`.
+  - The API client's fetch (`lib/api.ts`) handles a **401 with one silent refresh** and sends the request again. Several failing requests share one refresh. Calls to `/v1/auth/*` are left alone.
+  - If the refresh fails, the session becomes `expired`, which shows **"Session expired"** with a "Sign in again" link.
+  - Sign-in returns to `?next=` (`safeNext` only allows paths inside the app).
+  - When a session ends, the query cache is cleared.
+- **Sign-out everywhere:** `POST /v1/auth/logout` revokes the token family and clears the cookie, and a `BroadcastChannel` (`carfax-admin-session`) signs out the other tabs. Signing in in one tab lets the others pick the session up.
+- **Guards:**
+  - `RequireAuth` wraps every route but `/login`.
+  - Each menu item in `nav.ts` has an optional `permission`, which filters the menu (sidebar, bottom bar and "More") and wraps the route in `RequirePermission`. A blocked route shows "Not allowed" instead of a redirect.
+  - `useCan()` is for hiding buttons.
+  - Menu permissions: Garages `garages.view`, Flagged jobs `jobs.view`, Cars `cars.view`, Orders `orders.view`, Team `team.manage`, Audit log `audit.view`. Dashboard and the UI demo are open to every team member.
+- **Account menu:** shows the person's name (or phone) and their roles, with `admin` as "Super admin", plus Sign out.
+
 ## Scope
 **In:**
 - Silent refresh on app load and when a request gets a 401, logout, and a "session expired" screen
@@ -40,12 +64,12 @@ A signed-in admin stays signed in safely, and each role sees only the screens an
 5. Make the NestJS role guard read the same map.
 
 ## Files and folders touched
-- `packages/shared/src/permissions.ts`, `apps/api/src/modules/auth/*`, `apps/admin/src/auth/*`
+- `apps/api/src/auth/{auth.controller,token.service}.ts`, `apps/api/src/app.ts` (CORS), `packages/api-client` (`credentials`), `apps/admin/src/auth/*`, `apps/admin/src/lib/api.ts`, `apps/admin/src/layout/*`, `apps/admin/src/router.tsx`
 
 ## Done when
-- [ ] Reloading the page keeps the user signed in; logout clears the session everywhere
-- [ ] A support user can't see or open super-admin pages, and the API returns 403 if they try
-- [ ] An expired session redirects to login and returns to the same page afterwards
+- [x] Reloading the page keeps the user signed in; logout clears the session everywhere
+- [x] A support user can't see or open super-admin pages, and the API returns 403 if they try
+- [x] An expired session redirects to login and returns to the same page afterwards
 
 ## Open questions
 - Confirm the domain plan (also asked in admin/01).

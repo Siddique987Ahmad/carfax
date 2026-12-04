@@ -3,6 +3,7 @@ import { createTestDatabase } from '@carfax/db/testing';
 import type { INestApplication, Type } from '@nestjs/common';
 import type Redis from 'ioredis';
 import request from 'supertest';
+import { totpCode, totpStep } from '../src/auth/totp';
 import { createApp } from '../src/app';
 import { resetConfigForTests } from '../src/config';
 import { MessagingService } from '../src/messaging/messaging.module';
@@ -23,7 +24,7 @@ export interface TestApp {
    */
   asUser(
     phone: string,
-    audience?: 'garage' | 'web',
+    audience?: 'garage' | 'web' | 'admin',
   ): Promise<{
     http: ReturnType<typeof request.agent>;
     accessToken: string;
@@ -37,6 +38,13 @@ export interface TestApp {
    */
   logs: string[];
   close(): Promise<void>;
+}
+
+/** The admin refresh cookie's value from a response's Set-Cookie headers. */
+export function refreshCookie(setCookie: string | string[] | undefined): string | undefined {
+  const all = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
+  const match = all.map((c) => /^carfax_admin_refresh=([^;]+)/.exec(c)).find(Boolean);
+  return match ? decodeURIComponent(match[1]!) : undefined;
 }
 
 /**
@@ -58,6 +66,7 @@ export async function startTestApp(
     MESSAGING_PROVIDER: 'memory',
     JWT_SECRET: 'test-jwt-secret-0123456789-0123456789',
     OTP_SECRET: 'test-otp-secret-0123456789-0123456789',
+    TOTP_ENCRYPTION_KEY: 'test-totp-key-0123456789-0123456789-01',
     ...options.env,
   });
   resetConfigForTests();
@@ -74,20 +83,44 @@ export async function startTestApp(
   // One sign-in per phone and audience, reused: the real API allows only 3 codes per phone per
   // 15 minutes, and access is re-checked against the database on every request anyway.
   const sessions = new Map<string, Awaited<ReturnType<TestApp['asUser']>>>();
+  // Admin sign-ins (admin/05): set up the authenticator on first use, then enter its code. A code
+  // can't be reused, so a second sign-in in the same 30 seconds uses the next step's code.
+  const totpSecrets = new Map<string, string>();
+  const passSecondFactor = async (
+    phone: string,
+    { status, ticket }: { status: 'setup' | 'required'; ticket: string },
+  ) => {
+    if (status === 'setup') {
+      const setup = await http.post('/v1/auth/2fa/setup').send({ ticket }).expect(200);
+      totpSecrets.set(phone, setup.body.secret);
+    }
+    const secret = totpSecrets.get(phone);
+    if (!secret) throw new Error(`asUser: no authenticator secret known for ${phone}`);
+    const step = totpStep(new Date());
+    for (const s of [step, step + 1]) {
+      const res = await http
+        .post('/v1/auth/2fa/verify')
+        .send({ ticket, code: totpCode(secret, s) });
+      if (res.status === 200) return res;
+    }
+    throw new Error(`asUser: the authenticator code was refused for ${phone}`);
+  };
   const asUser: TestApp['asUser'] = async (phone, audience = 'garage') => {
     const cached = sessions.get(`${audience}:${phone}`);
     if (cached) return cached;
     await http.post('/v1/auth/otp/request').send({ phone, audience }).expect(200);
-    const res = await http
+    let res = await http
       .post('/v1/auth/otp/verify')
       .send({ phone, audience, code: lastCode(phone) })
       .expect(200);
+    if (res.body.secondFactor) res = await passSecondFactor(phone, res.body.secondFactor);
     const session = {
       http: request
         .agent(app.getHttpServer())
         .set('authorization', `Bearer ${res.body.accessToken}`),
       accessToken: res.body.accessToken,
-      refreshToken: res.body.refreshToken,
+      // The admin panel's refresh token is only in its cookie (admin/06).
+      refreshToken: res.body.refreshToken ?? refreshCookie(res.headers['set-cookie']),
       userId: res.body.user.id,
     };
     sessions.set(`${audience}:${phone}`, session);

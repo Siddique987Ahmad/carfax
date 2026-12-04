@@ -32,3 +32,21 @@ export function reminderForJob(job: {
   if (!ruled) return null;
   return { kind: ruled, dueDate: addDays(job.serviceDate, REMINDER_RULES[ruled]!.days) };
 }
+
+/** How a garage's reminders go out (workers/05): the pilot's one tap, or auto through the Cloud API. */
+export const REMINDER_SEND_METHODS = ['wa_me', 'cloud_api'] as const;
+export type ReminderSendMethod = (typeof REMINDER_SEND_METHODS)[number];
+
+/** Auto reminders go out only in the daytime, Pakistan time: from 10:00 until 19:00. */
+export const REMINDER_SEND_HOURS = { from: 10, until: 19 } as const;
+
+/** An auto reminder this many days past its due date isn't sent any more (it's stale). */
+export const REMINDER_MAX_OVERDUE_DAYS = 30;
+
+/** What a sent reminder led to, decided once its return window has passed (workers/05). */
+export const REMINDER_OUTCOMES = ['returned', 'not_returned'] as const;
+export type ReminderOutcome = (typeof REMINDER_OUTCOMES)[number];
+
+/** Replies to the platform's WhatsApp number that stop (or restart) reminders. Compared upper-cased. */
+export const OPT_OUT_WORDS = ['STOP', 'UNSUBSCRIBE', 'بند', 'روکیں'] as const;
+export const OPT_IN_WORDS = ['START', 'شروع'] as const;

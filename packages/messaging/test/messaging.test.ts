@@ -7,7 +7,9 @@ import {
   MemoryProvider,
   Messenger,
   MessagingError,
+  parseIncomingReplies,
   parseStatusUpdates,
+  reminderMessage,
   smsSegments,
   templateParam,
   verifyWebhookSignature,
@@ -310,5 +312,54 @@ describe('the delivery webhook', () => {
     ]);
     expect(parseStatusUpdates({ hello: 'world' })).toEqual([]);
     expect(parseStatusUpdates(null)).toEqual([]);
+  });
+});
+
+describe('service reminders (workers/05)', () => {
+  it('a reminder template, and an SMS that says how to stop them', () => {
+    const msg = reminderMessage(
+      phone,
+      {
+        garage: 'Ali Motors',
+        car: 'Honda City',
+        plate: 'LEA1234',
+        work: 'oil change',
+        date: '2027-02-18',
+      },
+      'en',
+    );
+    expect(msg.whatsapp).toMatchObject({ name: 'carfax_service_reminder', language: 'en' });
+    expect(
+      (msg.whatsapp!.components[0] as { parameters: { text: string }[] }).parameters.map(
+        (p) => p.text,
+      ),
+    ).toEqual(['Honda City', 'LEA1234', 'oil change', '2027-02-18', 'Ali Motors']);
+    expect(msg.sms).toMatch(/^Ali Motors: your Honda City \(LEA1234\) is due.*Reply STOP/);
+  });
+
+  it("reads customers' text and button replies from a webhook, skipping everything else", () => {
+    const payload = {
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                messages: [
+                  { from: '923001234567', type: 'text', text: { body: 'STOP' } },
+                  { from: '923001234568', type: 'button', button: { text: 'Stop reminders' } },
+                  { from: '923001234569', type: 'image', image: { id: 'x' } },
+                  { from: 'not-a-number', type: 'text', text: { body: 'STOP' } },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(parseIncomingReplies(payload)).toEqual([
+      { from: '+923001234567', text: 'STOP' },
+      { from: '+923001234568', text: 'Stop reminders' },
+    ]);
+    expect(parseIncomingReplies({ nonsense: true })).toEqual([]);
   });
 });

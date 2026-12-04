@@ -1,6 +1,6 @@
-import { PakistanMobileSchema } from '@carfax/shared';
+import { AUTH_AUDIENCES, PakistanMobileSchema } from '@carfax/shared';
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiExtraModels, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -8,12 +8,15 @@ import { getConfig } from '../config';
 import { AppError } from '../errors/app-error';
 import { CurrentUser, Public, SignedIn } from '../access/access.decorators';
 import { AuthService } from './auth.service';
+import { SecondFactorService } from './second-factor.service';
 import type { Audience } from './otp.service';
-import { REFRESH_TOKEN_DAYS, type SessionUser } from './token.service';
+import { ADMIN_REFRESH_HOURS, REFRESH_TOKEN_DAYS, type SessionUser } from './token.service';
 
 const AudienceSchema = z
-  .enum(['garage', 'web'])
-  .describe('garage: the mobile app; web: the public website');
+  .enum(AUTH_AUDIENCES)
+  .describe(
+    'garage: the mobile app; web: the public website; admin: the admin panel (team members only)',
+  );
 
 class RequestCodeDto extends createZodDto(
   z.object({
@@ -36,6 +39,10 @@ class VerifyCodeDto extends createZodDto(
 class RefreshDto extends createZodDto(
   z.object({
     refreshToken: z.string().min(20).optional().describe('Garage app; the website uses the cookie'),
+    audience: z
+      .enum(['web', 'admin'])
+      .optional()
+      .describe("Which cookie to use when there's no refreshToken: 'admin' for the admin panel"),
   }),
 ) {}
 
@@ -48,15 +55,53 @@ const SessionUserSchema = z.object({
 class CodeSentDto extends createZodDto(
   z.object({ sent: z.literal(true), expiresInSeconds: z.number() }),
 ) {}
-class SignedInDto extends createZodDto(
+const SignedInSchema = z.object({
+  accessToken: z.string(),
+  refreshToken: z
+    .string()
+    .optional()
+    .describe('Garage app only; the website and the admin panel get an httpOnly cookie'),
+  expiresIn: z.number().describe('Seconds until the access token expires'),
+  user: SessionUserSchema.optional(),
+});
+class SignedInDto extends createZodDto(SignedInSchema) {}
+const SecondFactorNeededSchema = z.object({
+  secondFactor: z
+    .object({
+      status: z
+        .enum(['setup', 'required'])
+        .describe('setup: first sign-in, set up the authenticator app; required: enter its code'),
+      ticket: z.string().describe('For the /auth/2fa/* calls; single use'),
+      expiresInSeconds: z.number(),
+    })
+    .describe('Admin panel only: the second sign-in step comes next (admin/05)'),
+});
+class SecondFactorNeededDto extends createZodDto(SecondFactorNeededSchema) {}
+
+class TicketDto extends createZodDto(z.object({ ticket: z.string().min(20).max(100) })) {}
+class TotpVerifyDto extends createZodDto(
   z.object({
-    accessToken: z.string(),
-    refreshToken: z
-      .string()
+    ticket: z.string().min(20).max(100),
+    code: z.string().regex(/^\d{6}$/, 'Six digits'),
+  }),
+) {}
+class RecoveryDto extends createZodDto(
+  z.object({ ticket: z.string().min(20).max(100), recoveryCode: z.string().min(10).max(20) }),
+) {}
+class TotpSetupDto extends createZodDto(
+  z.object({
+    otpauthUrl: z.string(),
+    secret: z.string().describe("For typing in by hand, when the QR code can't be scanned"),
+    qrSvg: z.string().describe('The QR code, as an SVG'),
+  }),
+) {}
+class AdminSignedInDto extends createZodDto(
+  SignedInSchema.extend({
+    recoveryCodes: z
+      .array(z.string())
       .optional()
-      .describe('Garage app only; the website gets an httpOnly cookie'),
-    expiresIn: z.number().describe('Seconds until the access token expires'),
-    user: SessionUserSchema.optional(),
+      .describe('Only when the authenticator was just set up: show once, never again'),
+    recoveryCodesLeft: z.number().optional().describe('After a recovery code: how many are left'),
   }),
 ) {}
 class MeDto extends createZodDto(
@@ -80,20 +125,34 @@ function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-function setRefreshCookie(res: Response, token: string) {
-  res.cookie(REFRESH_COOKIE, token, {
+/**
+ * The admin panel's refresh cookie (admin/06): a separate name so a person signed in to both the
+ * website and the admin panel in one browser keeps both. SameSite=Strict: the panel and the API
+ * are on one site (`admin.` and `api.` of the same domain; localhost ports in development).
+ */
+export const ADMIN_REFRESH_COOKIE = 'carfax_admin_refresh';
+const cookieFor = (audience: 'web' | 'admin') =>
+  audience === 'admin' ? ADMIN_REFRESH_COOKIE : REFRESH_COOKIE;
+
+function setRefreshCookie(res: Response, audience: 'web' | 'admin', token: string) {
+  res.cookie(cookieFor(audience), token, {
     httpOnly: true,
     secure: getConfig().NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: audience === 'admin' ? 'strict' : 'lax',
     path: '/v1/auth',
-    maxAge: REFRESH_TOKEN_DAYS * 86_400_000,
+    // The server decides when the session ends (12 hours for admin); this only tidies the cookie.
+    maxAge:
+      audience === 'admin' ? ADMIN_REFRESH_HOURS * 3_600_000 : REFRESH_TOKEN_DAYS * 86_400_000,
   });
 }
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly secondFactor: SecondFactorService,
+  ) {}
 
   /** Sends a 6-digit code to the phone (WhatsApp first, SMS fallback). At most 3 per 15 minutes. */
   @Post('otp/request')
@@ -108,21 +167,64 @@ export class AuthController {
     return { sent: true as const, expiresInSeconds };
   }
 
-  /** Checks the code and signs in, creating the user on first login. */
+  /**
+   * Checks the code and signs in, creating the user on first login. The admin panel gets no tokens
+   * here: a `secondFactor` ticket for the authenticator step instead (admin/05).
+   */
   @Post('otp/verify')
   @Public()
   @HttpCode(200)
-  @ApiOkResponse({ type: SignedInDto })
+  @ApiExtraModels(SignedInDto, SecondFactorNeededDto)
+  @ApiOkResponse({
+    schema: {
+      oneOf: [{ $ref: getSchemaPath(SignedInDto) }, { $ref: getSchemaPath(SecondFactorNeededDto) }],
+    },
+  })
   async verifyCode(@Body() body: VerifyCodeDto, @Res({ passthrough: true }) res: Response) {
-    const { accessToken, refreshToken, expiresIn, user } = await this.auth.verifyCode(
-      body.phone,
-      body.audience,
-      body.code,
-    );
+    const result = await this.auth.verifyCode(body.phone, body.audience, body.code);
+    if ('secondFactor' in result) return result;
+    const { accessToken, refreshToken, expiresIn, user } = result;
     return this.respond(res, body.audience, { accessToken, refreshToken, expiresIn, user });
   }
 
-  /** New tokens for an old refresh token (body for the app, cookie for the website). Rotates it. */
+  /** Admin first sign-in: a new authenticator secret and its QR code (admin/05). */
+  @Post('2fa/setup')
+  @Public()
+  @HttpCode(200)
+  @ApiOkResponse({ type: TotpSetupDto })
+  setupSecondFactor(@Body() body: TicketDto) {
+    return this.secondFactor.setup(body.ticket);
+  }
+
+  /**
+   * The authenticator code: signs in to the admin panel. Right after setup it also returns the 10
+   * recovery codes, once. 5 wrong codes and the sign-in starts again.
+   */
+  @Post('2fa/verify')
+  @Public()
+  @HttpCode(200)
+  @ApiOkResponse({ type: AdminSignedInDto })
+  async verifySecondFactor(@Body() body: TotpVerifyDto, @Res({ passthrough: true }) res: Response) {
+    return this.respond(res, 'admin', await this.secondFactor.verify(body.ticket, body.code));
+  }
+
+  /** A recovery code instead of the authenticator. Each works once. */
+  @Post('2fa/recovery')
+  @Public()
+  @HttpCode(200)
+  @ApiOkResponse({ type: AdminSignedInDto })
+  async recoverSecondFactor(@Body() body: RecoveryDto, @Res({ passthrough: true }) res: Response) {
+    return this.respond(
+      res,
+      'admin',
+      await this.secondFactor.recover(body.ticket, body.recoveryCode),
+    );
+  }
+
+  /**
+   * New tokens for an old refresh token (body for the garage app; cookie for the website and,
+   * with `audience: 'admin'`, the admin panel). Rotates it.
+   */
   @Post('refresh')
   @Public()
   @HttpCode(200)
@@ -132,7 +234,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token = body.refreshToken ?? readCookie(req, REFRESH_COOKIE);
+    const token = body.refreshToken ?? readCookie(req, cookieFor(body.audience ?? 'web'));
     if (!token) throw new AppError('UNAUTHORIZED', 401, 'Sign in again', { reason: 'missing' });
     const { audience, ...tokens } = await this.auth.refresh(token);
     return this.respond(res, audience, tokens);
@@ -147,9 +249,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token = body.refreshToken ?? readCookie(req, REFRESH_COOKIE);
+    const cookie = cookieFor(body.audience ?? 'web');
+    const token = body.refreshToken ?? readCookie(req, cookie);
     if (token) await this.auth.logout(token);
-    res.clearCookie(REFRESH_COOKIE, { path: '/v1/auth' });
+    res.clearCookie(cookie, { path: '/v1/auth' });
   }
 
   /** The signed-in user. */
@@ -160,13 +263,11 @@ export class AuthController {
     return this.auth.me(user);
   }
 
-  private respond(
-    res: Response,
-    audience: Audience,
-    tokens: { accessToken: string; refreshToken: string; expiresIn: number; user?: SessionUser },
-  ) {
-    if (audience === 'web') {
-      setRefreshCookie(res, tokens.refreshToken);
+  private respond<
+    T extends { accessToken: string; refreshToken: string; expiresIn: number; user?: SessionUser },
+  >(res: Response, audience: Audience, tokens: T): Omit<T, 'refreshToken'> | T {
+    if (audience === 'web' || audience === 'admin') {
+      setRefreshCookie(res, audience, tokens.refreshToken);
       const { refreshToken: _, ...rest } = tokens;
       return rest;
     }

@@ -24,9 +24,14 @@
     "SEED_ALLOW_REMOTE",
     "JWT_SECRET",
     "OTP_SECRET",
+    "TOTP_ENCRYPTION_KEY",
     "S3_PUBLIC_ENDPOINT",
     "PUBLIC_WEB_URL",
     "WORKER_CONCURRENCY",
+    "CHROME_PATH",
+    "PDF_CONCURRENCY",
+    "CLEANUP_ENABLED",
+    "CORS_ORIGINS",
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_ACCESS_TOKEN",
     "WHATSAPP_API_VERSION",
@@ -58,6 +63,27 @@
     },
     "db:migrate": {
       "cache": false
+    },
+    "@carfax/api-client#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["src/schema.ts"]
+    },
+    "@carfax/api-client#typecheck": {
+      "dependsOn": ["build"]
+    },
+    "@carfax/api-client#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "@carfax/admin#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "@carfax/admin#build": {
+      "dependsOn": ["^build"],
+      "env": ["VITE_*"],
+      "outputs": ["dist/**"]
     },
     "@carfax/api#dev": {
       "dependsOn": ["@carfax/db#db:migrate"],

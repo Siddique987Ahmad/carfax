@@ -39,7 +39,14 @@ const Payload = z
         .object({
           changes: z.array(
             z
-              .object({ value: z.object({ statuses: z.array(z.unknown()).optional() }).loose() })
+              .object({
+                value: z
+                  .object({
+                    statuses: z.array(z.unknown()).optional(),
+                    messages: z.array(z.unknown()).optional(),
+                  })
+                  .loose(),
+              })
               .loose(),
           ),
         })
@@ -75,6 +82,45 @@ export function parseStatusUpdates(payload: unknown): StatusUpdate[] {
     }
   }
   return updates;
+}
+
+export interface IncomingReply {
+  /** '+923XXXXXXXXX' (WhatsApp sends '923…' without the plus). */
+  from: string;
+  /** The text, or a quick-reply button's label. */
+  text: string;
+}
+
+const Incoming = z
+  .object({
+    from: z.string().regex(/^\d{8,15}$/),
+    type: z.string(),
+    text: z.object({ body: z.string() }).loose().optional(),
+    button: z.object({ text: z.string() }).loose().optional(),
+  })
+  .loose();
+
+/**
+ * Messages customers sent to the platform's WhatsApp number (entry[].changes[].value.messages[]):
+ * text and quick-reply buttons only, for STOP / START (workers/05). Like statuses, anything else is
+ * skipped, never an error.
+ */
+export function parseIncomingReplies(payload: unknown): IncomingReply[] {
+  const parsed = Payload.safeParse(payload);
+  if (!parsed.success) return [];
+  const replies: IncomingReply[] = [];
+  for (const entry of parsed.data.entry) {
+    for (const change of entry.changes) {
+      for (const raw of change.value.messages ?? []) {
+        const m = Incoming.safeParse(raw);
+        if (!m.success) continue;
+        const text = m.data.type === 'button' ? m.data.button?.text : m.data.text?.body;
+        if (text === undefined) continue;
+        replies.push({ from: `+${m.data.from}`, text });
+      }
+    }
+  }
+  return replies;
 }
 
 /** Order of statuses: a late "delivered" must not overwrite "read". */

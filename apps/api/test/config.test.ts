@@ -6,6 +6,7 @@ const base = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_SECRET: 'x'.repeat(32),
   OTP_SECRET: 'y'.repeat(32),
+  TOTP_ENCRYPTION_KEY: 'z'.repeat(32),
 };
 
 describe('config', () => {

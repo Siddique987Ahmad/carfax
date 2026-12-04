@@ -1,6 +1,6 @@
 # db/11 — Searches, report orders and payments
 
-Status: planned · Phase: pilot (free reports) · Depends on: db/02, db/04
+Status: in progress (`report_orders` built Dec 5, 2026 with workers/06, migration 0017, without `dealer_account_id`, which db/12 adds) · Phase: pilot (free reports) · Depends on: db/02, db/04
 
 ## Goal
 Tables for the money side: what people search for, which reports they order, and every payment attempt, refund and provider callback.

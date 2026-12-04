@@ -18,6 +18,8 @@ export function startWorkers(opts: {
   redisUrl: string;
   keyPrefix: string;
   concurrency: number;
+  /** Per-queue overrides, e.g. PDFs one at a time (workers/07). */
+  queueConcurrency?: Partial<Record<QueueName, number>>;
   processors: Processors;
   deps: WorkerDeps;
 }): RunningWorkers {
@@ -37,7 +39,11 @@ export function startWorkers(opts: {
           throw new UnrecoverableError(`No handler for "${job.name}" on queue "${queueName}"`);
         return handler(job.data, { ...opts.deps, job });
       },
-      { connection, prefix: bullPrefix(opts.keyPrefix), concurrency: opts.concurrency },
+      {
+        connection,
+        prefix: bullPrefix(opts.keyPrefix),
+        concurrency: opts.queueConcurrency?.[queueName] ?? opts.concurrency,
+      },
     );
     worker.on('failed', (job, error) => {
       const final =

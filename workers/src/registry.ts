@@ -2,6 +2,10 @@ import { checkCarHandler, checkJobHandler, sweepHandler } from './jobs/flag-chec
 import { heartbeat } from './jobs/heartbeat';
 import { messageSweepHandler, sendMessageHandler } from './jobs/messages';
 import { photoSweepHandler, processPhotoHandler } from './jobs/photos';
+import { cleanupHandler } from './jobs/cleanup';
+import { renderReportHandler } from './jobs/pdfs';
+import { reminderReturnsHandler, sendDueRemindersHandler } from './jobs/reminders';
+import { buildReportHandler, reportSweepHandler } from './jobs/reports';
 import type { Processors } from './processors';
 
 /** Every job the workers run. Later plans add theirs. */
@@ -13,5 +17,12 @@ export const PROCESSORS: Processors = {
   },
   photos: { 'process-photo': processPhotoHandler, sweep: photoSweepHandler },
   messages: { send: sendMessageHandler, sweep: messageSweepHandler },
-  scheduled: { heartbeat },
+  reports: { build: buildReportHandler, sweep: reportSweepHandler },
+  pdfs: { 'render-report': renderReportHandler },
+  scheduled: {
+    heartbeat,
+    'send-due-reminders': sendDueRemindersHandler,
+    'reminder-returns': reminderReturnsHandler,
+    cleanup: cleanupHandler,
+  },
 };

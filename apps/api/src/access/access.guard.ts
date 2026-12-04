@@ -50,6 +50,10 @@ export class AccessGuard implements CanActivate {
     if (rule.kind === 'signedIn') return true;
 
     if (rule.kind === 'admin') {
+      // Team routes need an admin-panel sign-in (admin/04), not a garage or website one.
+      if (req.user.audience !== 'admin') {
+        throw new AppError('FORBIDDEN', 403, 'Sign in to the admin panel for this');
+      }
       const fresh = await this.tokens.loadSessionUser(req.user.id, req.user.audience);
       if (!fresh.isActive) throw new AppError('FORBIDDEN', 403, 'This account is disabled');
       req.user.roles = fresh.roles;

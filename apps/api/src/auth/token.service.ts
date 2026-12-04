@@ -3,6 +3,7 @@ import { type Db, schema, withSystem } from '@carfax/db';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import { jwtVerify, SignJWT } from 'jose';
+import { ADMIN_ROLES, AUTH_AUDIENCES } from '@carfax/shared';
 import { getConfig } from '../config';
 import { DB } from '../db/db.module';
 import { AppError } from '../errors/app-error';
@@ -10,6 +11,8 @@ import type { Audience } from './otp.service';
 
 export const ACCESS_TOKEN_SECONDS = 15 * 60; // tech doc: 15 minutes
 export const REFRESH_TOKEN_DAYS = 30; // tech doc: 30 days, renewed on each use
+/** Admin panel (admin/06): 12 hours from sign-in, not renewed by use. Then sign in again. */
+export const ADMIN_REFRESH_HOURS = 12;
 /** A retry within this time after a rotation (response lost on a bad network) isn't treated as theft. */
 export const REFRESH_RETRY_GRACE_SECONDS = 60;
 const ISSUER = 'carfax-api';
@@ -84,7 +87,7 @@ export class TokenService {
     try {
       const { payload } = await jwtVerify(token, secretKey(), {
         issuer: ISSUER,
-        audience: ['garage', 'web'],
+        audience: [...AUTH_AUDIENCES],
         algorithms: ['HS256'],
       });
       return {
@@ -111,7 +114,13 @@ export class TokenService {
     userId: string,
     audience: Audience,
     familyId: string,
+    /** Admin sessions keep their first expiry through every rotation. */
+    keepExpiresAt?: Date,
   ): Promise<{ id: string; token: string }> {
+    const expiresAt =
+      audience === 'admin'
+        ? (keepExpiresAt ?? new Date(Date.now() + ADMIN_REFRESH_HOURS * 3_600_000))
+        : new Date(Date.now() + REFRESH_TOKEN_DAYS * 86_400_000);
     const token = randomBytes(32).toString('base64url');
     const [row] = await tx
       .insert(schema.refreshTokens)
@@ -120,7 +129,7 @@ export class TokenService {
         familyId,
         audience,
         tokenHash: sha256(token),
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_DAYS * 86_400_000),
+        expiresAt,
       })
       .returning({ id: schema.refreshTokens.id });
     return { id: row!.id, token };
@@ -166,6 +175,7 @@ export class TokenService {
               current.userId,
               current.audience,
               current.familyId,
+              current.expiresAt,
             );
             await tx
               .update(schema.refreshTokens)
@@ -201,6 +211,7 @@ export class TokenService {
         current.userId,
         current.audience,
         current.familyId,
+        current.expiresAt,
       );
       await tx
         .update(schema.refreshTokens)
@@ -223,7 +234,11 @@ export class TokenService {
     if (result.outcome !== 'ok') throw new AppError('UNAUTHORIZED', 401, 'Sign in again');
 
     const user = await this.loadSessionUser(result.userId, result.audience);
-    if (!user.isActive) {
+    // An admin-panel session ends when the person stops being a team member (admin/04).
+    const lostStaff =
+      user.audience === 'admin' &&
+      !user.roles.some((r) => (ADMIN_ROLES as readonly string[]).includes(r));
+    if (!user.isActive || lostStaff) {
       await this.revokeFamilyOf(result.token);
       throw new AppError('FORBIDDEN', 403, 'This account is disabled');
     }

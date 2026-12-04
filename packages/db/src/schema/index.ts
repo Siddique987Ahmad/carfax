@@ -7,3 +7,4 @@ export * from './jobs';
 export * from './audit';
 export * from './auth';
 export * from './messages';
+export * from './reports';

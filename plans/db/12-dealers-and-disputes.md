@@ -40,3 +40,6 @@ Tables for the dealer monthly plan, car owners claiming their car, and owners re
 
 ## Open questions
 - Do dealer credits roll over? This is the same question as admin/18; the ledger works either way.
+
+## From workers/06 (Dec 5, 2026)
+- Add `report_orders.dealer_account_id` here. When disputes exist, set the snapshot's `underReview` for jobs with an open dispute in `buildReportSnapshot` (workers/06).

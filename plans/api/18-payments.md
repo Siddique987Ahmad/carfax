@@ -43,3 +43,6 @@ Buyers pay for a report with JazzCash, Easypaisa or a card, and the report is de
 ## Open questions
 - Which card gateway? Decide with the merchant accounts in setup.
 - Do JazzCash and Easypaisa support refunds by API? Needed for admin/17.
+
+## From workers/07 (Dec 5, 2026)
+- When a report PDF fails for good, the order gets `pdf_error` and an audit log entry `report.pdf_failed`. Refund paid orders in that case (automatically, as the tech doc's buying flow says), then set `refunded_at` and the status.

@@ -13,8 +13,10 @@ export const QUEUES = {
   photos: 'photos',
   /** WhatsApp and SMS (workers/04, workers/05). */
   messages: 'messages',
-  /** Report building and PDFs (workers/06, workers/07). */
+  /** Report building (workers/06). */
   reports: 'reports',
+  /** Report PDFs (workers/07): their own queue, one at a time, since headless Chrome uses a lot of memory. */
+  pdfs: 'pdfs',
   /** Repeating jobs (nightly, monthly), registered in one place: workers/src/schedules.ts. */
   scheduled: 'scheduled',
 } as const;
@@ -41,15 +43,32 @@ export interface QueueJobs {
   };
   messages: {
     /**
-     * A `queued` row of the `messages` table (the outbox): built by its kind (bills now, reminders
-     * in workers/05), sent on WhatsApp with SMS fallback (workers/04).
+     * A `queued` row of the `messages` table (the outbox): built by its kind (a bill or a
+     * reminder, workers/05), sent on WhatsApp with SMS fallback (workers/04).
      */
     send: { messageId: string };
     /** Every minute: queues messages still `queued` after 5 minutes. */
     sweep: Record<string, never>;
   };
-  reports: Record<never, never>;
-  scheduled: { heartbeat: Record<string, never> };
+  reports: {
+    /** One report order: its snapshot, once paid or free (workers/06). */
+    build: { orderId: string };
+    /** Every minute: queues orders ready to build whose queue entry was lost. */
+    sweep: Record<string, never>;
+  };
+  pdfs: {
+    /** One built order: its PDF, stored privately, then the buyer's link (workers/07). */
+    'render-report': { orderId: string };
+  };
+  scheduled: {
+    heartbeat: Record<string, never>;
+    /** Daytime, every 15 minutes: queues due auto reminders as messages (workers/05). */
+    'send-due-reminders': Record<string, never>;
+    /** Daily: marks sent reminders whose return window passed as `not_returned` (workers/05). */
+    'reminder-returns': Record<string, never>;
+    /** Nightly: removes data past its retention period, or counts it in dry-run (workers/08). */
+    cleanup: Record<string, never>;
+  };
 }
 
 /** The same for every queue, so the API and the workers can't disagree (workers/01). */

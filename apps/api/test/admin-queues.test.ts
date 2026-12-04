@@ -16,8 +16,8 @@ const connection = queueConnection(process.env.REDIS_URL ?? 'redis://localhost:6
 
 beforeAll(async () => {
   t = await startTestApp();
-  admin = (await t.asUser((await createUser(t.db, { roles: ['admin'] })).phone)).http;
-  ops = (await t.asUser((await createUser(t.db, { roles: ['ops'] })).phone)).http;
+  admin = (await t.asUser((await createUser(t.db, { roles: ['admin'] })).phone, 'admin')).http;
+  ops = (await t.asUser((await createUser(t.db, { roles: ['ops'] })).phone, 'admin')).http;
   // A worker for this test app's queues, with a handler we can break and fix.
   worker = new Worker(
     QUEUES.flagChecks,

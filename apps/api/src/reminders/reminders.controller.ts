@@ -48,6 +48,7 @@ class DueRemindersDto extends createZodDto(
       customerId: z.uuid().nullable(),
       customerName: z.string().nullable(),
       customerPhone: z.string().nullable(),
+      optedOut: z.boolean().describe("The customer replied STOP: don't offer to send it"),
       regNo: z.string().nullable(),
       make: z.string().nullable(),
       model: z.string().nullable(),

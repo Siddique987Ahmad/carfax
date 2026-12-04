@@ -25,7 +25,7 @@ The owner sets up the garage profile and adds mechanics, and each mechanic sees 
 
 ## Scope
 **In:**
-- Settings: garage name, address, location pin, phone on bills, language, reminder defaults
+- Settings: garage name, address, location pin, phone on bills, language, reminder defaults, and "show our name in car reports" (`garages.show_name_in_reports`, off by default; workers/06)
 - Staff list, add mechanic, remove mechanic
 - Role checks throughout the app (`can()` hook)
 - Sync log link (from 06) and app version

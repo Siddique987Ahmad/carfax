@@ -7,6 +7,7 @@ The home page shows the numbers the product doc uses to decide whether to move t
 
 ## Decisions
 - **"Customers who came back after a reminder" (from api/13):** sent reminders with `returned_job_id` set, divided by sent reminders whose window has closed (due date + 30 days passed).
+- **From workers/05:** read it from `reminders.outcome`: `count(*) filter (where outcome = 'returned') / count(*) filter (where outcome is not null)`, per garage. The sync push sets `returned`; the workers' daily `reminder-returns` job sets `not_returned` once the window has closed. Reminders that failed to send (`status = 'failed'`) have no outcome.
 - **Track the product doc's metrics table, not vanity numbers:**
   - Active garages (logged at least one job in the last 7 days)
   - Jobs per garage per week

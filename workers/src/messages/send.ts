@@ -1,12 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { type Db, schema, withSystem } from '@carfax/db';
-import type { Locale } from '@carfax/i18n';
+import { type Db, phoneHash, schema, withSystem } from '@carfax/db';
+import { type Locale, t } from '@carfax/i18n';
 import {
   billMessage,
+  reminderMessage,
+  reportReadyMessage,
   type Messenger,
   MessagingError,
   type OutgoingMessage,
 } from '@carfax/messaging';
+import type { WorkType } from '@carfax/shared';
+import { reportPageUrl } from '../reports/deliver';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 /** Bill links keep working for a year (api/12, BILL_LINK_DAYS). */
@@ -84,6 +88,82 @@ async function buildBill(
 }
 
 /**
+ * Builds a queued service reminder (workers/05). The customer may have replied STOP since it was
+ * queued, or been deleted: then it isn't sent.
+ */
+async function buildReminder(db: Db, message: Message): Promise<OutgoingMessage | string> {
+  if (!message.reminderId) return 'reminder_not_found';
+  const [row] = await withSystem(
+    db,
+    async (tx) =>
+      (
+        await tx.execute(sql`
+          select r.kind, r.due_date::text as "date", g.name as "garage", c.make, c.model,
+            reg.reg_no as "plate", cu.phone,
+            exists (select 1 from message_opt_outs o where o.phone_hash = ${phoneHash(sql`cu.phone`)}) as "optedOut"
+          from reminders r join garages g on g.id = r.garage_id join cars c on c.id = r.car_id
+            left join customers cu on cu.id = r.customer_id and cu.deleted_at is null
+            left join car_registrations reg on reg.car_id = r.car_id and reg.valid_to is null
+          where r.id = ${message.reminderId} and r.deleted_at is null`)
+      ).rows as {
+        kind: string;
+        date: string;
+        garage: string;
+        make: string | null;
+        model: string | null;
+        plate: string | null;
+        phone: string | null;
+        optedOut: boolean;
+      }[],
+  );
+  if (!row) return 'reminder_not_found';
+  if (!row.phone) return 'no_customer_phone';
+  if (row.optedOut) return 'opted_out';
+  const locale = message.locale as Locale;
+  return reminderMessage(
+    row.phone,
+    {
+      garage: row.garage,
+      car: [row.make, row.model].filter(Boolean).join(' ') || '—',
+      plate: row.plate ?? '—',
+      work: t(locale, `workTypes.${row.kind as WorkType}`),
+      date: row.date,
+    },
+    locale,
+  );
+}
+
+/** "Your report is ready" to the buyer (workers/07): the phone they gave with the order. */
+async function buildReportReady(
+  db: Db,
+  message: Message,
+  publicWebUrl: string,
+): Promise<OutgoingMessage | string> {
+  if (!message.reportOrderId) return 'order_not_found';
+  const [order] = await withSystem(db, (tx) =>
+    tx
+      .select({
+        buyerPhone: schema.reportOrders.buyerPhone,
+        snapshot: schema.reportOrders.reportSnapshot,
+      })
+      .from(schema.reportOrders)
+      .where(eq(schema.reportOrders.id, message.reportOrderId!)),
+  );
+  if (!order?.snapshot) return 'order_not_found';
+  if (!order.buyerPhone) return 'no_buyer_phone';
+  const { car } = order.snapshot;
+  return reportReadyMessage(
+    order.buyerPhone,
+    {
+      car: [car.make, car.model].filter(Boolean).join(' ') || '—',
+      plate: car.regNo ?? '—',
+      link: reportPageUrl(publicWebUrl, message.reportOrderId),
+    },
+    message.locale as Locale,
+  );
+}
+
+/**
  * Sends one queued message from the `messages` table (the outbox, workers/04): WhatsApp first,
  * then SMS; an SMS fallback (a row with `fallback_for_id`) goes by SMS only. Safe to run twice:
  * only a `queued` row is sent. A retryable failure is thrown so the queue tries again, unless this
@@ -102,18 +182,31 @@ export async function sendQueuedMessage(
   if (message.status !== 'queued') return { status: 'skipped', reason: 'not_queued' };
 
   const fail = async (errorCode: string, channel: 'whatsapp' | 'sms' | null = null) => {
-    await withSystem(db, (tx) =>
-      tx
+    await withSystem(db, async (tx) => {
+      await tx
         .update(schema.messages)
         .set({ status: 'failed', errorCode, channel, statusAt: new Date() })
-        .where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, 'queued'))),
-    );
+        .where(and(eq(schema.messages.id, messageId), eq(schema.messages.status, 'queued')));
+      // A reminder that couldn't go out isn't counted in the return rate (workers/05).
+      if (message.reminderId)
+        await tx
+          .update(schema.reminders)
+          .set({ status: 'failed' })
+          .where(
+            and(eq(schema.reminders.id, message.reminderId), eq(schema.reminders.status, 'sent')),
+          );
+    });
     return { status: 'failed' as const, errorCode };
   };
 
-  // Reminders are built here too, in workers/05.
-  if (message.kind !== 'bill') return fail('unsupported_kind');
-  const outgoing = await buildBill(db, message, opts.publicWebUrl);
+  const outgoing =
+    message.kind === 'bill'
+      ? await buildBill(db, message, opts.publicWebUrl)
+      : message.kind === 'reminder'
+        ? await buildReminder(db, message)
+        : message.kind === 'report'
+          ? await buildReportReady(db, message, opts.publicWebUrl)
+          : 'unsupported_kind';
   if (typeof outgoing === 'string') return fail(outgoing);
 
   let outcome;
@@ -141,6 +234,8 @@ export async function sendQueuedMessage(
           jobId: message.jobId,
           customerId: message.customerId,
           requestedBy: message.requestedBy,
+          reminderId: message.reminderId,
+          reportOrderId: message.reportOrderId,
           locale: message.locale,
           statusAt: new Date(),
         })

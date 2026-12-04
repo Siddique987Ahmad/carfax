@@ -1,5 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
-import { parseStatusUpdates, verifyWebhookSignature } from '@carfax/messaging';
+import {
+  parseIncomingReplies,
+  parseStatusUpdates,
+  verifyWebhookSignature,
+} from '@carfax/messaging';
 import {
   Body,
   Controller,
@@ -48,7 +52,7 @@ export class WhatsAppWebhookController {
     return query['hub.challenge'];
   }
 
-  /** Delivery updates. Signed by Meta with the app secret over the raw body; anything else is refused. */
+  /** Delivery updates, and customers' STOP / START replies. Signed by Meta with the app secret over the raw body; anything else is refused. */
   @Post()
   @Public()
   @HttpCode(200)
@@ -61,6 +65,8 @@ export class WhatsAppWebhookController {
     if (!secret || !req.rawBody || !verifyWebhookSignature(req.rawBody, signature, secret)) {
       throw new AppError('UNAUTHORIZED', 401, 'Bad webhook signature');
     }
-    return this.webhook.apply(parseStatusUpdates(body));
+    const { updated } = await this.webhook.apply(parseStatusUpdates(body));
+    const { optedOut, optedIn } = await this.webhook.applyReplies(parseIncomingReplies(body));
+    return { updated, optedOut, optedIn };
   }
 }

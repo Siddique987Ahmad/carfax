@@ -11,6 +11,8 @@ A super admin can add, change and remove team members from the panel, instead of
 - **Deactivate, don't delete,** so their past actions in the audit log still show who they were.
 - **There must always be at least one active super admin.** The API refuses to remove or downgrade the last one.
 
+- **Second-factor reset already exists** (admin/05): `POST /v1/admin/users/:id/2fa/reset {reason}`. The team screen only needs a button for it, using `ConfirmDialog` with a required reason.
+
 ## Scope
 **In:**
 - API: `GET /admin/team`, `POST /admin/team` (phone, name, role), `PATCH /admin/team/:id` (role, active), plus the 2FA reset from admin/05

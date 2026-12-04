@@ -24,6 +24,8 @@ const ConfigSchema = z
     JWT_SECRET: z.string().min(32),
     /** Keys the HMAC of login codes in Redis, so a stored hash can't be reversed (api/03). */
     OTP_SECRET: z.string().min(32),
+    /** Encrypts admins' authenticator-app secrets in the database (admin/05). Keep it in the secret store. */
+    TOTP_ENCRYPTION_KEY: z.string().min(32),
     /**
      * How login codes are delivered (workers/04): MESSAGING_PROVIDER (console, memory, live), the
      * WhatsApp Cloud API and SMS gateway settings, and the webhook secrets. See @carfax/messaging.
@@ -43,6 +45,20 @@ const ConfigSchema = z
     S3_BUCKET_PHOTOS: z.string().min(1),
     /** The public website, for links sent to customers (e.g. bill pages, api/12). */
     PUBLIC_WEB_URL: z.url().default('http://localhost:3001'),
+    /**
+     * Browser apps allowed to call the API from another origin (admin/03), comma-separated, e.g.
+     * https://admin.example.pk. Empty outside production: the local admin app (ports 5173, 4173).
+     */
+    CORS_ORIGINS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((o) => o.trim().replace(/\/+$/, ''))
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.url())),
     /** Empty locally: Sentry is off. */
     SENTRY_DSN: z.union([z.literal(''), z.url()]).default(''),
     /** Only to check the app isn't given the owner's connection by mistake. */

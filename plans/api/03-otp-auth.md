@@ -8,7 +8,7 @@ Garage staff, buyers, dealers and car owners sign in with their phone number and
 ## Decisions
 - **Add `asUser(role)` to the test harness** (moved here from api/02): signs in a factory user through the real OTP flow (the console messaging provider exposes the code to tests) and returns an authenticated Supertest agent.
 - **Endpoints from the tech doc:** `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/refresh`, plus `POST /auth/logout`.
-- **An `audience` field:** `garage` (mobile app) or `web` (public site). The admin audience is added later by admin/04; this item leaves room for it but doesn't build it.
+- **An `audience` field:** `garage` (mobile app) or `web` (public site). The admin audience was added by admin/04 (Dec 5, 2026): team members only, outsiders get the same answers but no code, and `@AdminPermission` routes need an admin-audience token.
 - **Phones normalised to +92 format** before anything else, by one function in `packages/shared`.
 - **OTP rules from the tech doc:** 6 digits, expires in 5 minutes, max 5 tries. Codes are kept hashed in Redis, never in plain text.
 - **Delivery:** WhatsApp template first, SMS fallback. The API calls the messaging service directly because the user is waiting.

@@ -1,5 +1,9 @@
 {
   "loginCodeSms": "{code} is your Carfax code. It expires in 5 minutes. Never share it with anyone.",
   "billSms": "{garage}: bill for {car} ({plate}), total Rs. {amount}. View it: {link}",
-  "billTemplate": "{{1}}: your bill for {{2}} ({{3}}) on {{4}} is ready. Total: Rs. {{5}}. View the full bill: {{6}}"
+  "billTemplate": "{{1}}: your bill for {{2}} ({{3}}) on {{4}} is ready. Total: Rs. {{5}}. View the full bill: {{6}}",
+  "reminderTemplate": "Hello! Your {{1}} ({{2}}) is due for {{3}} around {{4}}. Please visit {{5}}. Reply STOP to stop reminders.",
+  "reminderSms": "{garage}: your {car} ({plate}) is due for {work} around {date}. Please visit us. Reply STOP to stop reminders.",
+  "reportTemplate": "Your Carfax service history report for {{1}} ({{2}}) is ready: {{3}}",
+  "reportSms": "Your Carfax report for {car} ({plate}) is ready: {link}"
 }

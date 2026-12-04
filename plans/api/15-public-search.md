@@ -40,3 +40,6 @@ A buyer types a plate or chassis number and learns, for free, whether we have a 
 
 ## Open questions
 - Show the preview to signed-out visitors, or require a phone sign-in first? Proposed: signed-out is fine, with Turnstile.
+
+## From workers/06 (Dec 5, 2026)
+- Count with `countReportRecords(tx, carId)` from `@carfax/db` (the report builder's own rule, `REPORTABLE_JOB`, across merged cars) and show `recordCountRange(count)` from `@carfax/shared`.

@@ -23,7 +23,7 @@ The garage sees which customers are due for their next service and sends reminde
 ## Scope
 **In:**
 - `GET /reminders/due` (tech doc), `POST /reminders/:id/send`, `PATCH /reminders/:id` (snooze, cancel)
-- ~~`PATCH /garage/me/settings` for auto-send on/off and default intervals~~ moved to workers/05 with auto-send
+- ~~`PATCH /garage/me/settings` for auto-send on/off and default intervals~~ moved to workers/05 with auto-send (built there as `garages.reminder_send_method`, switched by ops like the bill send method; no garage-facing setting yet)
 - Reminder rules and the `returned` marking during sync push
 
 **Out (later items):**

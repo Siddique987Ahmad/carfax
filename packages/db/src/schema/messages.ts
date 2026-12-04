@@ -16,7 +16,8 @@ import {
 } from 'drizzle-orm/pg-core';
 import { createdAt, updatedAt } from './columns';
 import { customers, garages } from './garages';
-import { billSends, jobs } from './jobs';
+import { billSends, jobs, reminders } from './jobs';
+import { reportOrders } from './reports';
 import { garageScope } from './rls';
 import { users } from './users';
 
@@ -40,7 +41,7 @@ export const messages = pgTable(
   'messages',
   {
     id: uuid().primaryKey().defaultRandom(),
-    /** 'login_code', 'bill', 'reminder' (MESSAGE_KINDS in @carfax/shared). */
+    /** 'login_code', 'bill', 'reminder', 'report' (MESSAGE_KINDS in @carfax/shared). */
     kind: text().notNull(),
     status: messageStatus().notNull().default('queued'),
     /** 'whatsapp' or 'sms': the channel it went out on (or the last one tried, if it failed). */
@@ -60,6 +61,10 @@ export const messages = pgTable(
     /** Who asked for it, e.g. the garage member who tapped "send bill". */
     requestedBy: uuid().references(() => users.id),
     billSendId: uuid().references(() => billSends.id),
+    /** The service reminder this message sends (workers/05). */
+    reminderId: uuid().references(() => reminders.id),
+    /** The report order whose link this message sends (workers/07). */
+    reportOrderId: uuid().references(() => reportOrders.id),
     /** The WhatsApp message this SMS replaced, when WhatsApp couldn't deliver it. */
     fallbackForId: uuid().references((): AnyPgColumn => messages.id),
     locale: text().notNull().default('en'),
@@ -92,6 +97,7 @@ export const messages = pgTable(
     index().on(t.garageId, t.createdAt),
     index().on(t.kind, t.createdAt),
     index().on(t.jobId),
+    index().on(t.reminderId),
     // At most one SMS fallback per message, even when the webhook is delivered twice.
     uniqueIndex('messages_one_fallback').on(t.fallbackForId),
     // The messages sweeper: bills still queued (workers/04).
@@ -104,4 +110,19 @@ export const messages = pgTable(
       withCheck: garageScope(t.garageId),
     }),
   ],
+);
+
+/**
+ * Customers who replied STOP to the platform's WhatsApp number (workers/05): they get no more
+ * reminders, from any garage. Only a SHA-256 of the phone is kept, so the list itself holds no
+ * numbers, and a garage can check its own customers against it (`phoneHash` in @carfax/db).
+ */
+export const messageOptOuts = pgTable(
+  'message_opt_outs',
+  {
+    /** hex SHA-256 of '+923XXXXXXXXX'. */
+    phoneHash: text().primaryKey(),
+    createdAt: createdAt(),
+  },
+  (t) => [check('message_opt_outs_hash_format', sql`${t.phoneHash} ~ '^[0-9a-f]{64}$'`)],
 );

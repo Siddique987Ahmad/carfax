@@ -7,7 +7,8 @@ import { loadConfig } from './config';
 import { createLogger } from './logger';
 import { PROCESSORS } from './registry';
 import { registerSchedules } from './schedules';
-import { PhotoStorage } from './storage';
+import { PdfRenderer } from './reports/pdf';
+import { PhotoStorage, ReportStorage } from './storage';
 import { startWorkers } from './worker';
 
 /**
@@ -32,6 +33,8 @@ async function main() {
 
   const redis = new Redis(config.REDIS_URL);
   const storage = new PhotoStorage(config);
+  const reports = new ReportStorage(config);
+  const pdf = new PdfRenderer(config.CHROME_PATH);
   const { messenger } = createMessaging(config);
   const queueConn = queueConnection(config.REDIS_URL);
   const queues = new QueueClient(queueConn, bullPrefix(config.REDIS_KEY_PREFIX));
@@ -41,13 +44,17 @@ async function main() {
     redisUrl: config.REDIS_URL,
     keyPrefix: config.REDIS_KEY_PREFIX,
     concurrency: config.WORKER_CONCURRENCY,
+    queueConcurrency: { pdfs: config.PDF_CONCURRENCY },
     processors: PROCESSORS,
     deps: {
       db,
       redis,
       storage,
+      reports,
+      pdf,
       messenger,
       publicWebUrl: config.PUBLIC_WEB_URL,
+      cleanupEnabled: config.CLEANUP_ENABLED,
       queues,
       logger,
       keyPrefix: config.REDIS_KEY_PREFIX,
@@ -64,6 +71,8 @@ async function main() {
     queueConn.disconnect();
     redis.disconnect();
     storage.destroy();
+    reports.destroy();
+    await pdf.close();
     await pool.end();
     process.exit(0);
   };

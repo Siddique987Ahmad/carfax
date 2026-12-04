@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   'GARAGE_SUSPENDED',
   /** The job's customer has no phone number, so the bill can't be sent on WhatsApp (api/12). */
   'NO_CUSTOMER_PHONE',
+  /** The customer replied STOP to our WhatsApp: no more reminders to them (workers/05). */
+  'CUSTOMER_OPTED_OUT',
   /** Wrong code; details.attemptsLeft says how many tries remain (api/03). */
   'OTP_INVALID',
   /** No valid code: expired, already used, or never requested. Ask for a new one. */

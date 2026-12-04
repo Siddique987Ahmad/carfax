@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { schema } from '@carfax/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -142,7 +142,7 @@ describe('reminders from jobs', () => {
     await owner.post(`/v1/reminders/${reminder!.id}/send`).send({}).expect(200);
     const back = await visit({ work: ['brakes'], car: first.car, customer: first.customer });
     const [after] = await remindersOf(first.car.id);
-    expect(after).toMatchObject({ status: 'sent', returnedJobId: back.job });
+    expect(after).toMatchObject({ status: 'sent', returnedJobId: back.job, outcome: 'returned' });
   });
 
   it('a visit more than 30 days after the due date does not count as coming back', async () => {
@@ -159,6 +159,7 @@ describe('reminders from jobs', () => {
     await visit({ work: ['oil_change'], car: first.car, customer: first.customer });
     const [after] = await remindersOf(first.car.id);
     expect(after!.returnedJobId).toBeNull();
+    expect(after!.outcome).toBeNull(); // the workers' daily check marks it not_returned (workers/05)
   });
 });
 
@@ -185,6 +186,7 @@ describe('the due list and sending', () => {
       customerPhone: soon.customer.phone,
       regNo: soon.car.plate,
       make: 'Toyota',
+      optedOut: false,
     });
     expect(
       await otherOwner
@@ -227,6 +229,19 @@ describe('the due list and sending', () => {
       (await owner.post(`/v1/reminders/${reminder!.id}/send`).send({}).expect(400)).body.error.code,
     ).toBe('NO_CUSTOMER_PHONE');
     await otherOwner.post(`/v1/reminders/${reminder!.id}/send`).send({}).expect(404);
+  });
+
+  it('a customer who replied STOP shows as opted out, and the reminder is not sent', async () => {
+    const v = await visit({ work: ['oil_change'], due: addDays(today(), 1) });
+    await t.db
+      .insert(schema.messageOptOuts)
+      .values({ phoneHash: createHash('sha256').update(v.customer.phone!).digest('hex') });
+    const due = await owner.get('/v1/reminders/due').expect(200);
+    expect(due.body.find((r: { carId: string }) => r.carId === v.car.id).optedOut).toBe(true);
+    const [reminder] = await remindersOf(v.car.id);
+    const res = await owner.post(`/v1/reminders/${reminder!.id}/send`).send({}).expect(409);
+    expect(res.body.error.code).toBe('CUSTOMER_OPTED_OUT');
+    expect((await remindersOf(v.car.id))[0]!.status).toBe('scheduled');
   });
 
   it('snooze moves the due date; cancel stops it; neither works once sent', async () => {

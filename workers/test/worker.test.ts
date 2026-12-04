@@ -46,8 +46,11 @@ function start(processors: Processors) {
   const deps: WorkerDeps = {
     db: {} as Db,
     storage: {} as PhotoStorage,
+    reports: {} as WorkerDeps['reports'],
+    pdf: {} as WorkerDeps['pdf'],
     messenger: {} as Messenger,
     publicWebUrl: '',
+    cleanupEnabled: false,
     redis,
     queues,
     logger,

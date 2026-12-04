@@ -22,7 +22,7 @@ Each plan adds one group of tables (or one safety feature) with its migration, Z
 |---|---|---|
 | 09 | [Spot-checks and daily metrics](09-ops-tables.md) | planned |
 | 10 | [Backups, restore test and performance check](10-backups-and-performance.md) | planned |
-| 11 | [Searches, report orders and payments](11-report-orders-and-payments.md) | planned (build `searches` early, with web/06 and api/15) |
+| 11 | [Searches, report orders and payments](11-report-orders-and-payments.md) | in progress (`report_orders` built with workers/06; build `searches` early, with web/06 and api/15) |
 
 ## Reports launch
 | # | Plan | Status |

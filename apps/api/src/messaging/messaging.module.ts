@@ -1,3 +1,4 @@
+import type { AuthAudience } from '@carfax/shared';
 import { type Db, schema, withSystem } from '@carfax/db';
 import type { Locale } from '@carfax/i18n';
 import {
@@ -22,7 +23,7 @@ export const LOGIN_FALLBACK_SECONDS = 10 * 60;
 /** What the webhook needs to resend a login code by SMS when WhatsApp reports it undeliverable. */
 export interface LoginFallback {
   phone: string;
-  audience: 'garage' | 'web';
+  audience: AuthAudience;
   locale: Locale;
   messageId: string;
 }
@@ -47,7 +48,7 @@ export class MessagingService {
     phone: string,
     code: string,
     opts: {
-      audience: 'garage' | 'web';
+      audience: AuthAudience;
       locale?: Locale;
       /** e.g. ['sms'] for "send by SMS instead", or after WhatsApp couldn't deliver. */
       channels?: Channel[];

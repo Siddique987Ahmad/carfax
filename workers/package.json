@@ -18,6 +18,10 @@
     "ioredis": "6.0.0",
     "pg": "8.23.1",
     "pino": "10.4.0",
+    "puppeteer-core": "26.0.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "sharp": "0.35.5",
     "zod": "4.6.7"
   },
@@ -26,6 +30,7 @@
     "@carfax/i18n": "workspace:*",
     "@carfax/messaging": "workspace:*",
     "@carfax/queue": "workspace:*",
+    "@carfax/report-template": "workspace:*",
     "@carfax/shared": "workspace:*",
     "@types/node": "24.19.4",
     "tsup": "9.0.0",

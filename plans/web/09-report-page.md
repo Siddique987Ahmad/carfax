@@ -48,3 +48,6 @@ The buyer sees the car's full recorded history in a page that's quick to read on
 
 ## Open questions
 - If new records arrive after purchase, can the buyer refresh the report for free (e.g. within 30 days)?
+
+## From workers/07 (Dec 5, 2026)
+- Render `<ReportDocument snapshot locale verification>` from `@carfax/report-template` with the order's `report_snapshot`, so the page and the PDF are the same. Its CSS is `REPORT_CSS` (generated), or the site's own Tailwind build, which sees the same classes.

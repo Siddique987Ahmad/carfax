@@ -210,10 +210,14 @@ describe('other rules', () => {
   });
 
   it('admin routes follow the team roles, read fresh', async () => {
-    const admin = await t.asUser((await createUser(t.db, { roles: ['admin'] })).phone);
-    const ops = await t.asUser((await createUser(t.db, { roles: ['ops'] })).phone);
+    const adminUser = await createUser(t.db, { roles: ['admin'] });
+    const admin = await t.asUser(adminUser.phone, 'admin');
+    const ops = await t.asUser((await createUser(t.db, { roles: ['ops'] })).phone, 'admin');
     const buyer = await t.asUser((await createUser(t.db, { roles: ['buyer'] })).phone);
     await admin.http.get('/v1/test-access/audit').expect(200);
+    // The same admin signed in through the garage app: not an admin-panel session.
+    const inGarageApp = await t.asUser(adminUser.phone, 'garage');
+    await inGarageApp.http.get('/v1/test-access/audit').expect(403);
     await ops.http.get('/v1/test-access/audit').expect(403);
     await buyer.http.get('/v1/test-access/audit').expect(403);
     // Roles removed: refused at once, not after the token expires.

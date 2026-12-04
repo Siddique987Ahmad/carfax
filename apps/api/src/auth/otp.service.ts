@@ -4,6 +4,7 @@ import type Redis from 'ioredis';
 import { getConfig } from '../config';
 import { AppError } from '../errors/app-error';
 import type { Locale } from '@carfax/i18n';
+import type { AuthAudience } from '@carfax/shared';
 import { type LoginFallback, MessagingService } from '../messaging/messaging.module';
 import { REDIS } from '../redis/redis.module';
 
@@ -12,7 +13,7 @@ export const OTP_MAX_ATTEMPTS = 5; // tech doc: max 5 tries
 export const OTP_MAX_REQUESTS = 3; // per phone per window (api/03)
 export const OTP_REQUEST_WINDOW_SECONDS = 15 * 60;
 
-export type Audience = 'garage' | 'web';
+export type Audience = AuthAudience;
 
 // Counts the attempt and reads the stored hash in one step, so two requests at once can't both
 // slip past the limit. A 6th attempt deletes the code.
@@ -50,11 +51,15 @@ export class OtpService {
   /**
    * Sends a new code (replacing any earlier one), at most 3 per phone per 15 minutes: on WhatsApp,
    * or by SMS if WhatsApp refuses it or the app asks for SMS ("send by SMS instead").
+   *
+   * `send: false` (admin/04: a phone that isn't staff) does everything the same, limit included,
+   * but stores a code nobody receives: the caller sees the same answer, and the same "wrong
+   * code" afterwards, as for a team member.
    */
   async request(
     phone: string,
     audience: Audience,
-    opts: { channel?: 'sms'; locale?: Locale } = {},
+    opts: { channel?: 'sms'; locale?: Locale; send?: boolean } = {},
   ): Promise<{ expiresInSeconds: number }> {
     const limitKey = `otp-requests:${phone}`;
     const count = await this.redis.incr(limitKey);
@@ -67,6 +72,7 @@ export class OtpService {
     }
 
     const code = await this.newCode(phone, audience);
+    if (opts.send === false) return { expiresInSeconds: OTP_TTL_SECONDS };
     await this.messaging.sendLoginCode(phone, code, {
       audience,
       locale: opts.locale,

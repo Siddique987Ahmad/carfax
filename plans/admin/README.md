@@ -9,12 +9,12 @@ The tech doc's admin "done when": the team can approve garages and review flagge
 
 | # | Plan | Status |
 |---|---|---|
-| 01 | [Vite skeleton](01-skeleton.md) | planned |
-| 02 | [App shell and shared UI](02-shell-and-shared-ui.md) | planned |
-| 03 | [Typed API client and data layer](03-api-client.md) | planned |
-| 04 | [Login with phone OTP](04-login-otp.md) | planned |
-| 05 | [Second factor (authenticator app)](05-second-factor.md) | planned |
-| 06 | [Session, route guards and roles](06-session-and-roles.md) | planned |
+| 01 | [Vite skeleton](01-skeleton.md) | done |
+| 02 | [App shell and shared UI](02-shell-and-shared-ui.md) | done |
+| 03 | [Typed API client and data layer](03-api-client.md) | done |
+| 04 | [Login with phone OTP](04-login-otp.md) | done |
+| 05 | [Second factor (authenticator app)](05-second-factor.md) | done |
+| 06 | [Session, route guards and roles](06-session-and-roles.md) | done |
 | 07 | [Garages list](07-garages-list.md) | planned |
 | 08 | [Garage detail and approval](08-garage-detail-approval.md) | planned |
 | 09 | [Flagged jobs queue](09-flagged-jobs-queue.md) | planned |

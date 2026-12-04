@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { schema } from '@carfax/db';
 import type { MemoryProvider } from '@carfax/messaging';
 import { QUEUES } from '@carfax/queue';
@@ -47,14 +47,27 @@ const loginMessages = async (userId: string) =>
     .where(and(eq(schema.messages.userId, userId), eq(schema.messages.kind, 'login_code')))
     .orderBy(schema.messages.createdAt);
 
-/** A webhook delivery, signed like Meta signs it. */
-function webhook(statuses: object[], secret = APP_SECRET) {
+/** A webhook delivery of status updates, signed like Meta signs it. */
+const webhook = (statuses: object[], secret = APP_SECRET) => signedWebhook({ statuses }, secret);
+/** Messages customers sent to our number. */
+const replies = (...texts: [from: string, text: string][]) =>
+  signedWebhook({
+    contacts: [{ wa_id: '923000000000', profile: { name: 'Customer' } }],
+    messages: texts.map(([from, text], i) => ({
+      from: from.replace('+', ''),
+      id: `wamid.in-${i}-${Date.now()}`,
+      timestamp: String(Math.floor(Date.now() / 1000)),
+      type: 'text',
+      text: { body: text },
+    })),
+  });
+function signedWebhook(value: object, secret = APP_SECRET) {
   const body = JSON.stringify({
     object: 'whatsapp_business_account',
     entry: [
       {
         id: 'WABA',
-        changes: [{ field: 'messages', value: { messaging_product: 'whatsapp', statuses } }],
+        changes: [{ field: 'messages', value: { messaging_product: 'whatsapp', ...value } }],
       },
     ],
   });
@@ -156,7 +169,7 @@ describe('the WhatsApp webhook', () => {
     const id = whatsapp.to(user.phone)[0]!.providerMessageId;
     expect(
       (await webhook([status(id, 'delivered'), status('wamid.unknown', 'read')]).expect(200)).body,
-    ).toEqual({ updated: 1 });
+    ).toEqual({ updated: 1, optedOut: 0, optedIn: 0 });
     await webhook([status(id, 'read')]).expect(200);
     await webhook([status(id, 'delivered')]).expect(200); // a late duplicate
     const [row] = await loginMessages(user.id);
@@ -262,5 +275,43 @@ describe('bills through the Cloud API', () => {
     expect(
       (await http.post(`/v1/jobs/${job.id}/send-bill`).send({}).expect(200)).body.sendsToday,
     ).toBe(2);
+  });
+});
+
+describe('STOP and START replies', () => {
+  const optedOut = async (phone: string) =>
+    (
+      await t.db
+        .select()
+        .from(schema.messageOptOuts)
+        .where(
+          eq(schema.messageOptOuts.phoneHash, createHash('sha256').update(phone).digest('hex')),
+        )
+    ).length === 1;
+
+  it('STOP (any case, or in Urdu) opts a number out of reminders; START opts it back in', async () => {
+    const [a, b, c] = ['+923331110001', '+923331110002', '+923331110003'];
+    const res = await replies([a, ' stop. '], [b, 'بند'], [c, 'Please stop sending these']);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ optedOut: 2, optedIn: 0 });
+    expect(await optedOut(a)).toBe(true);
+    expect(await optedOut(b)).toBe(true);
+    expect(await optedOut(c)).toBe(false); // an ordinary message: not a keyword
+    await replies([a, 'STOP']).expect(200); // twice: still one row
+
+    expect((await replies([a, 'Start']).expect(200)).body).toMatchObject({ optedIn: 1 });
+    expect(await optedOut(a)).toBe(false);
+    // Only the hash is kept, never the number.
+    const rows = await t.db.select().from(schema.messageOptOuts);
+    expect(JSON.stringify(rows)).not.toContain('3331110002');
+  });
+
+  it('an unsigned STOP changes nothing', async () => {
+    const phone = '+923331110009';
+    await signedWebhook(
+      { messages: [{ from: phone.slice(1), type: 'text', text: { body: 'STOP' } }] },
+      'wrong-secret',
+    ).expect(401);
+    expect(await optedOut(phone)).toBe(false);
   });
 });

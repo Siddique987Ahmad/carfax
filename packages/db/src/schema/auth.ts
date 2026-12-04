@@ -1,10 +1,11 @@
+import { AUTH_AUDIENCES } from '@carfax/shared';
 import { sql } from 'drizzle-orm';
 import { check, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createdAt } from './columns';
 import { users } from './users';
 
-/** Which app a session belongs to (api/03). `admin` is added with admin login (admin/04). */
-export const authAudience = pgEnum('auth_audience', ['garage', 'web']);
+/** Which app a session belongs to (api/03); `admin` since admin login (admin/04). */
+export const authAudience = pgEnum('auth_audience', AUTH_AUDIENCES);
 
 /**
  * Refresh tokens (api/03). Only a SHA-256 hash is stored, never the token. Each use replaces the

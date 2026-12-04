@@ -1,4 +1,4 @@
-import { type Db, schema, type Tx, withGarage } from '@carfax/db';
+import { type Db, phoneHash, schema, type Tx, withGarage } from '@carfax/db';
 import { type Locale, t } from '@carfax/i18n';
 import { REMINDER_RETURN_WINDOW_DAYS, reminderForJob, type WorkType } from '@carfax/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -34,7 +34,7 @@ export class RemindersService {
   async applyNewJobs(tx: Tx, garageId: string, jobs: NewJobForReminders[]) {
     for (const job of [...jobs].sort((a, b) => a.serviceDate.localeCompare(b.serviceDate))) {
       await tx.execute(sql`
-        update reminders set returned_job_id = ${job.id}
+        update reminders set returned_job_id = ${job.id}, outcome = 'returned'
         where garage_id = ${garageId} and car_id = ${job.carId} and status = 'sent'
           and returned_job_id is null and deleted_at is null
           and ${job.serviceDate}::date >= (sent_at at time zone 'Asia/Karachi')::date
@@ -59,7 +59,10 @@ export class RemindersService {
     }
   }
 
-  /** Reminders not sent yet and due within `withinDays` (overdue ones included), soonest first. */
+  /**
+   * Reminders not sent yet and due within `withinDays` (overdue ones included), soonest first.
+   * `optedOut`: the customer replied STOP (workers/05), so the app shouldn't offer to send it.
+   */
   async due(garage: GarageContext, withinDays: number) {
     return withGarage(
       this.db,
@@ -69,6 +72,7 @@ export class RemindersService {
           await tx.execute(sql`
           select r.id, r.kind, r.due_date::text as "dueDate", r.car_id as "carId", r.source_job_id as "sourceJobId",
             c.id as "customerId", c.name as "customerName", c.phone as "customerPhone",
+            exists (select 1 from message_opt_outs o where o.phone_hash = ${phoneHash(sql`c.phone`)}) as "optedOut",
             reg.reg_no as "regNo", car.make, car.model,
             (select max(j.service_date)::text from jobs j where j.car_id = r.car_id and j.garage_id = r.garage_id) as "lastVisit"
           from reminders r
@@ -88,6 +92,7 @@ export class RemindersService {
       const [row] = (
         await tx.execute(sql`
           select r.status, r.kind, r.due_date::text as "dueDate", c.name, c.phone, g.name as garage,
+            exists (select 1 from message_opt_outs o where o.phone_hash = ${phoneHash(sql`c.phone`)}) as "optedOut",
             reg.reg_no as "regNo", car.make, car.model
           from reminders r
           join garages g on g.id = r.garage_id
@@ -103,6 +108,7 @@ export class RemindersService {
         name: string | null;
         phone: string | null;
         garage: string;
+        optedOut: boolean;
         regNo: string | null;
         make: string | null;
         model: string | null;
@@ -115,6 +121,13 @@ export class RemindersService {
           'NO_CUSTOMER_PHONE',
           400,
           "Add the customer's phone number to send the reminder",
+        );
+
+      if (row.optedOut)
+        throw new AppError(
+          'CUSTOMER_OPTED_OUT',
+          409,
+          'This customer asked not to get reminders (they replied STOP)',
         );
 
       const params = {

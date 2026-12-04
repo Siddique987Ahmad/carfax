@@ -278,6 +278,12 @@ export const reminders = pgTable(
     status: reminderStatus().notNull().default('scheduled'),
     sentAt: timestamp({ withTimezone: true }),
     returnedJobId: uuid().references(() => jobs.id),
+    /**
+     * For a sent reminder: 'returned' once the car comes back in its window, 'not_returned' once the
+     * window has passed without a visit (workers/05's daily check). The return rate is
+     * returned / (returned + not_returned).
+     */
+    outcome: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
@@ -289,6 +295,7 @@ export const reminders = pgTable(
       foreignColumns: [customers.id, customers.garageId],
     }),
     check('reminders_kind_format', sql`${t.kind} ~ '^[a-z][a-z_]{1,39}$'`),
+    check('reminders_outcome', sql`${t.outcome} IN ('returned', 'not_returned')`), // REMINDER_OUTCOMES
     check('reminders_sent_has_time', sql`${t.status} <> 'sent' OR ${t.sentAt} IS NOT NULL`),
     // The reminder worker and the garage's "due" list.
     index().on(t.status, t.dueDate),

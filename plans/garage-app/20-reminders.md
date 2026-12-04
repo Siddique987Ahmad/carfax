@@ -41,3 +41,7 @@ The garage sees which customers are due for their next service and messages them
 
 ## Open questions
 - Should reminders also go out automatically for garages that switch it on, once workers/ has the Cloud API? Decide after seeing pilot send rates.
+
+## From workers/05 (Dec 5, 2026)
+- `GET /v1/reminders/due` items have `optedOut`: the customer replied STOP to the platform's WhatsApp. Show it and don't offer "send"; the send answers 409 `CUSTOMER_OPTED_OUT`.
+- Garages on auto-send (`reminder_send_method = 'cloud_api'`) get their reminders sent by the platform between 10:00 and 19:00; their due list empties as they go out.

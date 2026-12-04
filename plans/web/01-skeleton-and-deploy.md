@@ -16,7 +16,7 @@ An empty public site that runs locally and deploys to staging and production on 
 - `apps/web` scaffolded with Next.js (App Router, TypeScript), extending `tsconfig.base.json`
 - Tailwind set up, with a base layout (header, footer, content width)
 - Typed config for `NEXT_PUBLIC_API_URL` and server-only secrets, with `.env.example`
-- Uses the typed client from `packages/api-client` (admin/03)
+- Uses the typed client from `packages/api-client` (admin/03, done: `createApiClient`, `unwrap`, `ApiRequestError`). Add the web app's origin to the API's `CORS_ORIGINS`.
 - Vercel project: preview deploys for pull requests, staging from `main`, production from a tag
 - Placeholder home page
 

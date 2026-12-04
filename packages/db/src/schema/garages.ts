@@ -1,6 +1,7 @@
 import { GARAGE_ROLES, GARAGE_STATUSES } from '@carfax/shared';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -48,12 +49,20 @@ export const garages = pgTable(
      * approved the bill template. Ops switches it per garage.
      */
     billSendMethod: text().notNull().default('wa_me'),
+    /**
+     * How its service reminders go out (workers/05): 'wa_me', the owner taps send in the app (the
+     * pilot), or 'cloud_api', sent automatically in the daytime. Ops switches it, like bills.
+     */
+    reminderSendMethod: text().notNull().default('wa_me'),
+    /** Its name appears in buyers' car reports only if it chooses (product doc; workers/06). */
+    showNameInReports: boolean().notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     check('garages_trust_score_range', sql`${t.trustScore} BETWEEN 0 AND 100`),
     check('garages_bill_send_method', sql`${t.billSendMethod} IN ('wa_me', 'cloud_api')`), // BILL_SEND_METHODS
+    check('garages_reminder_send_method', sql`${t.reminderSendMethod} IN ('wa_me', 'cloud_api')`), // REMINDER_SEND_METHODS
     check('garages_lat_range', sql`${t.lat} BETWEEN -90 AND 90`),
     check('garages_lng_range', sql`${t.lng} BETWEEN -180 AND 180`),
     index().on(t.status, t.city),

@@ -10,6 +10,10 @@ export const WHATSAPP_TEMPLATES = {
   loginCode: 'carfax_login_code',
   /** UTILITY: messages.billTemplate */
   bill: 'carfax_bill_ready',
+  /** UTILITY: messages.reminderTemplate (Meta may classify it as MARKETING, which costs more). */
+  reminder: 'carfax_service_reminder',
+  /** UTILITY: messages.reportTemplate. */
+  report: 'carfax_report_ready',
 } as const;
 
 /** Template parameters can't hold newlines or tabs, or runs of spaces; keep them short. */
@@ -69,4 +73,60 @@ export function billMessage(to: string, bill: BillSummary, locale: Locale = 'en'
     link: bill.link,
   });
   return { to, kind: 'bill', whatsapp, sms };
+}
+
+export interface ReminderSummary {
+  garage: string;
+  car: string;
+  plate: string;
+  /** The work that's due, already in the message's language, e.g. "oil change". */
+  work: string;
+  /** YYYY-MM-DD */
+  date: string;
+}
+
+/** An automatic service reminder (workers/05). Both versions tell the customer how to opt out. */
+export function reminderMessage(
+  to: string,
+  reminder: ReminderSummary,
+  locale: Locale = 'en',
+): OutgoingMessage {
+  const whatsapp: WhatsAppTemplate = {
+    name: WHATSAPP_TEMPLATES.reminder,
+    language: locale,
+    category: 'utility',
+    components: [
+      {
+        type: 'body',
+        parameters: [
+          reminder.car,
+          reminder.plate,
+          reminder.work,
+          reminder.date,
+          reminder.garage,
+        ].map(text),
+      },
+    ],
+  };
+  return {
+    to,
+    kind: 'reminder',
+    whatsapp,
+    sms: t(locale, 'messages.reminderSms', { ...reminder }),
+  };
+}
+
+/** "Your report is ready", with the link to the report page (workers/07). */
+export function reportReadyMessage(
+  to: string,
+  report: { car: string; plate: string; link: string },
+  locale: Locale = 'en',
+): OutgoingMessage {
+  const whatsapp: WhatsAppTemplate = {
+    name: WHATSAPP_TEMPLATES.report,
+    language: locale,
+    category: 'utility',
+    components: [{ type: 'body', parameters: [report.car, report.plate, report.link].map(text) }],
+  };
+  return { to, kind: 'report', whatsapp, sms: t(locale, 'messages.reportSms', { ...report }) };
 }

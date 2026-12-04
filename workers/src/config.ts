@@ -27,6 +27,20 @@ const ConfigSchema = z
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     S3_FORCE_PATH_STYLE: z.stringbool().default(false),
     S3_BUCKET_PHOTOS: z.string().min(1),
+    /** Report PDFs (workers/07), private like photos. */
+    S3_BUCKET_REPORTS: z.string().min(1),
+    /**
+     * Chrome or Chromium for report PDFs (workers/07). Empty: the first one found in the usual
+     * places (the image installs Alpine's chromium; on a laptop, Google Chrome).
+     */
+    CHROME_PATH: z.string().default(''),
+    /** PDFs made at the same time. Each headless Chrome page can use a few hundred MB. */
+    /**
+     * The nightly clean-up (workers/08) only counts what it would delete until this is true: run
+     * it for a week on staging and check the counts first.
+     */
+    CLEANUP_ENABLED: z.stringbool().default(false),
+    PDF_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
     /** WhatsApp and SMS, the same settings as the API's (workers/04, @carfax/messaging). */
     ...messagingEnv,
     /** The public website, for links in messages (bill pages, api/12). */

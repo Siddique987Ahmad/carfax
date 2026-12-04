@@ -9,28 +9,30 @@ import Redis from 'ioredis';
 import { createLogger } from '../src/logger';
 import type { WorkerDeps } from '../src/processors';
 import { PROCESSORS } from '../src/registry';
-import { PhotoStorage } from '../src/storage';
+import { PdfRenderer } from '../src/reports/pdf';
+import { PhotoStorage, ReportStorage } from '../src/storage';
 import { startWorkers } from '../src/worker';
 
 const envFile = new URL('../../.env', import.meta.url);
 if (!process.env.REDIS_URL && existsSync(envFile)) process.loadEnvFile(envFile);
 
+const env = (name: string) => {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set: run pnpm env:init and pnpm services:up`);
+  return value;
+};
 /** The S3 settings from the environment (the repo's .env locally, CI's variables in CI). */
-export function testStorage() {
-  const env = (name: string) => {
-    const value = process.env[name];
-    if (!value) throw new Error(`${name} is not set: run pnpm env:init and pnpm services:up`);
-    return value;
-  };
-  return new PhotoStorage({
-    S3_ENDPOINT: env('S3_ENDPOINT'),
-    S3_REGION: env('S3_REGION'),
-    S3_ACCESS_KEY_ID: env('S3_ACCESS_KEY_ID'),
-    S3_SECRET_ACCESS_KEY: env('S3_SECRET_ACCESS_KEY'),
-    S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE === 'true',
-    S3_BUCKET_PHOTOS: env('S3_BUCKET_PHOTOS'),
-  });
-}
+const s3Config = () => ({
+  S3_ENDPOINT: env('S3_ENDPOINT'),
+  S3_REGION: env('S3_REGION'),
+  S3_ACCESS_KEY_ID: env('S3_ACCESS_KEY_ID'),
+  S3_SECRET_ACCESS_KEY: env('S3_SECRET_ACCESS_KEY'),
+  S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE === 'true',
+  S3_BUCKET_PHOTOS: env('S3_BUCKET_PHOTOS'),
+  S3_BUCKET_REPORTS: env('S3_BUCKET_REPORTS'),
+});
+export const testStorage = () => new PhotoStorage(s3Config());
+export const testReportStorage = () => new ReportStorage(s3Config());
 
 export async function until<T>(
   check: () => Promise<T | undefined | false>,
@@ -61,6 +63,9 @@ export async function startWorkerTest() {
   const conn = queueConnection(redisUrl);
   const queues = new QueueClient(conn, bullPrefix(keyPrefix));
   const storage = testStorage();
+  const reports = testReportStorage();
+  // Headless Chrome starts only when a test makes a PDF (CHROME_PATH, or the usual places).
+  const pdf = new PdfRenderer(process.env.CHROME_PATH ?? '');
   // Messages are kept in memory; tests read them, or make a channel refuse a number.
   const messaging = createMessaging({
     MESSAGING_PROVIDER: 'memory',
@@ -70,8 +75,11 @@ export async function startWorkerTest() {
     db: database.app.db,
     redis,
     storage,
+    reports,
+    pdf,
     messenger: messaging.messenger,
     publicWebUrl: 'https://carfax.test',
+    cleanupEnabled: false,
     queues,
     logger: createLogger('warn'),
     keyPrefix,
@@ -200,6 +208,7 @@ export async function startWorkerTest() {
     deps,
     queues,
     storage,
+    reports,
     memory: messaging.memory!,
     garageId,
     userId,
@@ -217,6 +226,8 @@ export async function startWorkerTest() {
       conn.disconnect();
       redis.disconnect();
       storage.destroy();
+      reports.destroy();
+      await pdf.close();
       await database.drop();
     },
   };

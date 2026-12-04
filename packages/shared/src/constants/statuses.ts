@@ -30,3 +30,7 @@ export const FLAG_DESCRIPTIONS: Readonly<Record<FlagCode, string>> = {
   PHOTO_METADATA_MISMATCH:
     "The photo's own date or place doesn't match when and where the app took it",
 };
+
+/** A report order (db/11). A free order (price 0) skips `paid`: it's built while `pending` (workers/06). */
+export const ORDER_STATUSES = ['pending', 'paid', 'delivered', 'refunded', 'cancelled'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];

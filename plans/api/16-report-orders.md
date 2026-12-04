@@ -39,3 +39,10 @@ A signed-in buyer can order a report for a car. Reports are free in a city until
 
 ## Open questions
 - Should pricing move into the database with an admin screen once more than one city is live? Proposed: yes, at that point.
+
+## From workers/06 (Dec 5, 2026)
+- The `report_orders` table exists (migration 0017). A free order is `pending` with `price_pkr = 0`; queue `reports` / `build { orderId }` (job id = order id) after creating it. The workers' `report-sweep` builds any ready order within about a minute anyway.
+- Never rebuild an order's snapshot: a corrected report is a new order.
+
+## From workers/07 (Dec 5, 2026)
+- Set `report_orders.locale` (`en` | `ur`) from the site's language: the PDF and the "report ready" message use it. A `buyer_phone` means the buyer gets the link on WhatsApp (or SMS) once the PDF is made.

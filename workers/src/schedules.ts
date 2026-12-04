@@ -23,6 +23,24 @@ export const SCHEDULES: Schedule[] = [
   { id: 'photo-sweep', queue: QUEUES.photos, name: 'sweep', every: 60_000 },
   // Messages still queued 5 minutes later get sent (workers/04).
   { id: 'message-sweep', queue: QUEUES.messages, name: 'sweep', every: 60_000 },
+  // Report orders ready but not built after 30 seconds get built (workers/06).
+  { id: 'report-sweep', queue: QUEUES.reports, name: 'sweep', every: 60_000 },
+  // Auto service reminders, every 15 minutes from 10:00 to 18:45 (workers/05).
+  {
+    id: 'send-due-reminders',
+    queue: QUEUES.scheduled,
+    name: 'send-due-reminders',
+    pattern: '*/15 10-18 * * *',
+  },
+  // Data past its retention period (workers/08): 02:30, when nobody is using the app.
+  { id: 'cleanup', queue: QUEUES.scheduled, name: 'cleanup', pattern: '30 2 * * *' },
+  // Reminders whose return window has passed: not returned (workers/05).
+  {
+    id: 'reminder-returns',
+    queue: QUEUES.scheduled,
+    name: 'reminder-returns',
+    pattern: '30 3 * * *',
+  },
 ];
 
 /**

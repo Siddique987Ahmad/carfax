@@ -32,9 +32,12 @@ env:
   S3_FORCE_PATH_STYLE: 'true'
   S3_BUCKET_PHOTOS: photos
   S3_BUCKET_REPORTS: reports
+  # The admin app's build needs the API address (admin/01).
+  VITE_API_URL: http://localhost:3000
   MESSAGING_PROVIDER: memory
   JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-000
   OTP_SECRET: ci-only-otp-secret-not-used-anywhere-else-000
+  TOTP_ENCRYPTION_KEY: ci-only-totp-key-not-used-anywhere-else-00
   PAYMENTS_PROVIDER: fake
 
 jobs:

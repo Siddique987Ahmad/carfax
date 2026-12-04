@@ -8,7 +8,7 @@ import { defineConfig } from 'tsup';
  *   so Node runs plain JavaScript. Other dependencies stay in node_modules.
  */
 export default defineConfig({
-  entry: { main: 'src/main.ts', openapi: 'src/openapi.ts' },
+  entry: { main: 'src/main.ts', openapi: 'src/openapi.ts', 'seed-admin': 'src/seed-admin.ts' },
   format: 'cjs',
   platform: 'node',
   target: 'node24',

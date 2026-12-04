@@ -2,11 +2,13 @@ import enBill from './locales/en/bill.json';
 import enCommon from './locales/en/common.json';
 import enMessages from './locales/en/messages.json';
 import enReminder from './locales/en/reminder.json';
+import enReport from './locales/en/report.json';
 import enWorkTypes from './locales/en/workTypes.json';
 import urBill from './locales/ur/bill.json';
 import urCommon from './locales/ur/common.json';
 import urMessages from './locales/ur/messages.json';
 import urReminder from './locales/ur/reminder.json';
+import urReport from './locales/ur/report.json';
 import urWorkTypes from './locales/ur/workTypes.json';
 
 export const LOCALES = ['en', 'ur'] as const;
@@ -18,6 +20,8 @@ const en = {
   workTypes: enWorkTypes,
   bill: enBill,
   reminder: enReminder,
+  /** The car history report: web page and PDF (workers/07). */
+  report: enReport,
   /** WhatsApp templates and SMS texts (workers/04). `{{n}}` are WhatsApp template placeholders. */
   messages: enMessages,
 };
@@ -29,6 +33,7 @@ const ur: Messages = {
   workTypes: urWorkTypes,
   bill: urBill,
   reminder: urReminder,
+  report: urReport,
   messages: urMessages,
 };
 

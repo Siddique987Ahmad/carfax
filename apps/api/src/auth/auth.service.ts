@@ -5,6 +5,8 @@ import { eq } from 'drizzle-orm';
 import { DB } from '../db/db.module';
 import { AppError } from '../errors/app-error';
 import { type Audience, OtpService } from './otp.service';
+import { type SecondFactorTicket, SecondFactorService } from './second-factor.service';
+import { findStaff } from './staff';
 import { type IssuedTokens, type SessionUser, TokenService } from './token.service';
 
 /** Ties login codes, users and tokens together (api/03). */
@@ -14,10 +16,20 @@ export class AuthService {
     @Inject(DB) private readonly db: Db,
     private readonly otp: OtpService,
     private readonly tokens: TokenService,
+    private readonly secondFactor: SecondFactorService,
   ) {}
 
-  requestCode(phone: string, audience: Audience, opts: { channel?: 'sms'; locale?: Locale } = {}) {
-    return this.otp.request(phone, audience, opts);
+  /**
+   * For the admin panel, only team members get a code (admin/04). Anyone else gets the same answer,
+   * but nothing is sent.
+   */
+  async requestCode(
+    phone: string,
+    audience: Audience,
+    opts: { channel?: 'sms'; locale?: Locale } = {},
+  ) {
+    const send = audience !== 'admin' || (await findStaff(this.db, phone)) !== null;
+    return this.otp.request(phone, audience, { ...opts, send });
   }
 
   /**
@@ -28,8 +40,15 @@ export class AuthService {
     phone: string,
     audience: Audience,
     code: string,
-  ): Promise<IssuedTokens & { user: SessionUser }> {
+  ): Promise<(IssuedTokens & { user: SessionUser }) | { secondFactor: SecondFactorTicket }> {
     await this.otp.verify(phone, audience, code);
+    if (audience === 'admin') {
+      // Checked again: the role may have gone since the code was sent. Same answer as a wrong code.
+      const staff = await findStaff(this.db, phone);
+      if (!staff) throw new AppError('OTP_INVALID', 400, 'Wrong code', { attemptsLeft: 0 });
+      // No tokens yet: the authenticator code comes next (admin/05).
+      return { secondFactor: await this.secondFactor.issueTicket(staff.id) };
+    }
 
     const userId = await withSystem(this.db, async (tx) => {
       const [existing] = await tx.select().from(schema.users).where(eq(schema.users.phone, phone));

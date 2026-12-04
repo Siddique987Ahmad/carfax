@@ -2,7 +2,7 @@ import { QUEUES } from '@carfax/queue';
 import { messagesToSweep, sendQueuedMessage } from '../messages/send';
 import type { Handler } from '../processors';
 
-/** One queued message (workers/04): a bill now, reminders with workers/05. */
+/** One queued message (workers/04): a bill, or a service reminder (workers/05). */
 export const sendMessageHandler: Handler<{ messageId: string }> = async ({ messageId }, ctx) => {
   const lastTry = ctx.job.attemptsMade + 1 >= (ctx.job.opts.attempts ?? 1);
   const result = await sendQueuedMessage(ctx.db, ctx.messenger, messageId, {

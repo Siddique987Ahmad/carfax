@@ -26,6 +26,9 @@ An API that starts, connects to Postgres through Drizzle, validates input with t
   - **pnpm install scripts:** `@swc/core` allowed (its binary); `@scarf/scarf` denied (install analytics pulled in by Swagger UI).
   - **Docker:** multi-stage, non-root `node` user, health check; 443 MB, mostly NestJS, Swagger UI and Sentry (worth slimming before production).
 
+### Added later (Dec 5, 2026, with admin/03)
+- **CORS** for the browser apps: allowed origins come from `CORS_ORIGINS` (comma-separated URLs). Outside production, an empty list allows the admin's Vite dev and preview servers (`http://localhost:5173`, `:4173`). Credentials allowed since admin/06 (the admin refresh cookie); access tokens still go in the `Authorization` header, preflight cached 10 minutes. Off in preview mode (the OpenAPI export).
+
 ## Scope
 **In:**
 - `apps/api` app, config module (env read and checked with Zod at startup; `.env.example`)
