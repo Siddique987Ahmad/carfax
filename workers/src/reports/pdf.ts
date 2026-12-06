@@ -54,7 +54,9 @@ export class PdfRenderer {
     return this.browser;
   }
 
-  async render(html: string, timeoutMs = 30_000): Promise<Buffer> {
+  /** `footer`: HTML Chrome prints at the bottom of every page (reportPdfFooter, web/10). */
+  async render(html: string, opts: { footer?: string; timeoutMs?: number } = {}): Promise<Buffer> {
+    const timeoutMs = opts.timeoutMs ?? 30_000;
     const browser = await this.launch();
     const page = await browser.newPage();
     try {
@@ -70,6 +72,13 @@ export class PdfRenderer {
         printBackground: true,
         preferCSSPageSize: true,
         timeout: timeoutMs,
+        ...(opts.footer
+          ? {
+              displayHeaderFooter: true,
+              headerTemplate: '<span></span>',
+              footerTemplate: opts.footer,
+            }
+          : {}),
       });
       return Buffer.from(pdf);
     } finally {

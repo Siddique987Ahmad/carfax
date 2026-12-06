@@ -66,3 +66,6 @@ The home page shows the numbers the product doc uses to decide whether to move t
 
 ## Open questions
 - ~~Should targets be editable in the panel, or kept in code?~~ In code (`METRIC_INFO` in `@carfax/shared`), as proposed, until they change often.
+
+## From web/09 (Dec 6, 2026)
+- The dashboard shows the pilot survey ("Would you have paid Rs X?") per price asked: `survey` in `GET /v1/admin/stats`, from `report_surveys` (migration 0036).

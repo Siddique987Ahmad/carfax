@@ -1,5 +1,6 @@
 import { dir, type Locale, type MessageKey, t } from '@carfax/i18n';
 import type { ReportService, ReportSnapshot, WorkType } from '@carfax/shared';
+import { MileageChart } from './MileageChart';
 
 export interface ReportVerification {
   /** Where the QR code points: the report's public verification page (web/10). */
@@ -13,7 +14,11 @@ export interface ReportVerification {
 export interface ReportDocumentProps {
   snapshot: ReportSnapshot;
   locale: Locale;
-  verification: ReportVerification;
+  /**
+   * The QR code and code for the PDF (workers/07). Optional on the website (web/09): the code exists
+   * only once the PDF is made, and the page itself is the original.
+   */
+  verification?: ReportVerification;
 }
 
 const num = (n: number) => n.toLocaleString('en-PK');
@@ -36,6 +41,11 @@ export function ReportDocument({ snapshot, locale, verification }: ReportDocumen
   const km = (value: number) => tr('km', { km: isolate(num(value)) });
   const { car, summary } = snapshot;
   const carName = [car.make, car.model].filter(Boolean).join(' ') || '—';
+  const works = (s: ReportService) =>
+    s.workTypes
+      .map((w) => t(locale, `workTypes.${w as WorkType}`))
+      .join(locale === 'ur' ? '، ' : ', ') || '—';
+  const bodyWork = snapshot.services.filter((s) => s.bodyWork);
 
   return (
     <article
@@ -54,16 +64,18 @@ export function ReportDocument({ snapshot, locale, verification }: ReportDocumen
             {tr('builtOn', { date: isolate(snapshot.builtAt.slice(0, 10)) })}
           </p>
         </div>
-        <figure className="w-28 shrink-0 text-center" data-testid="verify-qr">
-          <div
-            className="h-28 w-28"
-            // The QR is an SVG made by `qrcode`, from our own URL: not user input.
-            dangerouslySetInnerHTML={{ __html: verification.qrSvg }}
-          />
-          <figcaption className="mt-1 font-mono text-xs" dir="ltr">
-            {verification.code}
-          </figcaption>
-        </figure>
+        {verification && (
+          <figure className="w-28 shrink-0 text-center" data-testid="verify-qr">
+            <div
+              className="h-28 w-28"
+              // The QR is an SVG made by `qrcode`, from our own URL: not user input.
+              dangerouslySetInnerHTML={{ __html: verification.qrSvg }}
+            />
+            <figcaption className="mt-1 font-mono text-xs" dir="ltr">
+              {verification.code}
+            </figcaption>
+          </figure>
+        )}
       </header>
 
       <section className="mt-6 grid grid-cols-2 gap-x-8 gap-y-2">
@@ -74,7 +86,7 @@ export function ReportDocument({ snapshot, locale, verification }: ReportDocumen
       </section>
 
       <section className="mt-6 rounded-lg bg-gray-50 p-4">
-        <h2 className="text-base font-bold">{tr('summary')}</h2>
+        <h2 className="text-base font-bold break-after-avoid">{tr('summary')}</h2>
         <dl className="mt-2 grid grid-cols-2 gap-x-8 gap-y-2">
           <Field label={tr('records')} value={num(summary.records)} ltr />
           <Field
@@ -114,8 +126,33 @@ export function ReportDocument({ snapshot, locale, verification }: ReportDocumen
         </section>
       )}
 
+      {bodyWork.length > 0 && (
+        <section className="mt-6 rounded-lg border border-warning-600 bg-warning-50 p-4">
+          <h2 className="text-base font-bold text-warning-700">{tr('bodyWorkTitle')}</h2>
+          <p className="mt-1">{tr('bodyWorkNote')}</p>
+          <ul className="mt-2 list-disc space-y-1 ps-5">
+            {bodyWork.map((s) => (
+              <li key={s.jobId}>
+                <bdi>{s.date}</bdi> · {works(s)} · {s.city}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {snapshot.mileage.length > 1 && (
+        <section className="mt-6 break-inside-avoid">
+          <h2 className="text-base font-bold break-after-avoid">{tr('mileageTitle')}</h2>
+          <MileageChart
+            mileage={snapshot.mileage}
+            rollbacks={snapshot.rollbacks}
+            label={tr('mileageAlt', { count: snapshot.mileage.length })}
+          />
+        </section>
+      )}
+
       <section className="mt-6">
-        <h2 className="text-base font-bold">{tr('servicesTitle')}</h2>
+        <h2 className="text-base font-bold break-after-avoid">{tr('servicesTitle')}</h2>
         {snapshot.services.length === 0 ? (
           <p className="mt-2 text-gray-600">{tr('noRecords')}</p>
         ) : (
@@ -139,10 +176,12 @@ export function ReportDocument({ snapshot, locale, verification }: ReportDocumen
 
       <footer className="mt-8 border-t border-gray-300 pt-4 text-xs text-gray-600">
         <p>{tr('disclaimer')}</p>
-        <p className="mt-2">
-          {tr('verify', { url: isolate(verification.url) })} ·{' '}
-          {tr('verifyCode', { code: isolate(verification.code) })}
-        </p>
+        {verification && (
+          <p className="mt-2">
+            {tr('verify', { url: isolate(verification.url) })} ·{' '}
+            {tr('verifyCode', { code: isolate(verification.code) })}
+          </p>
+        )}
       </footer>
     </article>
   );

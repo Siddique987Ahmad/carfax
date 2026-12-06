@@ -2,6 +2,7 @@
 
 import { ApiRequestError, createApiClient, unwrap } from '@carfax/api-client';
 import { useCallback, useEffect, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { publicConfig } from '@/lib/config';
 import { HumanCheck } from './HumanCheck';
 
@@ -87,12 +88,15 @@ export function carTitle(car: PreviewResult['car'], unknown: string): string {
  */
 export function PreviewCard({
   query,
+  kind,
   texts,
   coveredCities,
   reportHref,
   garagesHref,
 }: {
   query: string;
+  /** Plate or chassis, for analytics only (the number itself is never sent). */
+  kind: 'plate' | 'chassis';
   texts: PreviewTexts;
   /** Already joined for the language, e.g. 'Lahore, Karachi'. */
   coveredCities: string;
@@ -101,21 +105,33 @@ export function PreviewCard({
 }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
 
+  const show = useCallback(
+    (next: State) => {
+      if (next.kind === 'result') {
+        const { found, records } = next.result;
+        track('search', { kind, found, records });
+        if (found && records) track('preview_view', { records });
+      }
+      setState(next);
+    },
+    [kind],
+  );
+
   const load = useCallback(
     (token?: string) => {
       setState({ kind: 'loading' });
-      void search(query, token).then(setState);
+      void search(query, token).then(show);
     },
-    [query],
+    [query, show],
   );
 
   useEffect(() => {
     let current = true;
-    void search(query).then((next) => current && setState(next));
+    void search(query).then((next) => current && show(next));
     return () => {
       current = false;
     };
-  }, [query]);
+  }, [query, show]);
 
   const box = 'space-y-3 rounded-lg border p-5';
 

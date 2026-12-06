@@ -2,7 +2,10 @@ import { Noto_Nastaliq_Urdu } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { SessionProvider } from '@/auth/session';
+import { AccountMenu } from '@/components/AccountMenu';
 import { HeaderSearch } from '@/components/HeaderSearch';
+import { accountTexts } from '@/lib/login';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { searchBoxProps } from '@/lib/search';
 import { dir, isLocale, LOCALES, localePath, translator } from '@/i18n/locales';
@@ -68,34 +71,40 @@ export default async function LocaleLayout({
       <body
         className={`flex min-h-dvh flex-col antialiased ${locale === 'ur' ? 'font-urdu leading-loose' : ''}`}
       >
-        <header className="border-b border-slate-200">
-          <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
-            <Link href={localePath(locale, '/')} className="font-semibold">
-              {t('web.siteName')}
-            </Link>
-            <div className="flex items-center gap-3">
-              <HeaderSearch {...searchBoxProps(locale)} />
-              <LanguageSwitch
-                locale={locale}
-                label={t('web.switchTo')}
-                title={t('web.switchToLabel')}
-              />
-            </div>
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-slate-200 text-sm text-slate-500">
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-6 sm:flex-row sm:justify-between">
-            <p>{t('web.footer')}</p>
-            <nav className="flex flex-wrap gap-x-4 gap-y-1">
-              <Link href={localePath(locale, '/how-our-data-works')}>
-                {t('web.legal.dataNotice')}
+        <SessionProvider>
+          <header className="border-b border-slate-200">
+            <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
+              <Link href={localePath(locale, '/')} className="font-semibold">
+                {t('web.siteName')}
               </Link>
-              <Link href={localePath(locale, '/privacy')}>{t('web.legal.privacy')}</Link>
-              <Link href={localePath(locale, '/terms')}>{t('web.legal.terms')}</Link>
-            </nav>
-          </div>
-        </footer>
+              <div className="flex items-center gap-3">
+                <HeaderSearch {...searchBoxProps(locale)} />
+                <AccountMenu
+                  texts={accountTexts(locale)}
+                  reportsHref={localePath(locale, '/account/reports')}
+                />
+                <LanguageSwitch
+                  locale={locale}
+                  label={t('web.switchTo')}
+                  title={t('web.switchToLabel')}
+                />
+              </div>
+            </div>
+          </header>
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+          <footer className="border-t border-slate-200 text-sm text-slate-500">
+            <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-6 sm:flex-row sm:justify-between">
+              <p>{t('web.footer')}</p>
+              <nav className="flex flex-wrap gap-x-4 gap-y-1">
+                <Link href={localePath(locale, '/how-our-data-works')}>
+                  {t('web.legal.dataNotice')}
+                </Link>
+                <Link href={localePath(locale, '/privacy')}>{t('web.legal.privacy')}</Link>
+                <Link href={localePath(locale, '/terms')}>{t('web.legal.terms')}</Link>
+              </nav>
+            </div>
+          </footer>
+        </SessionProvider>
       </body>
     </html>
   );

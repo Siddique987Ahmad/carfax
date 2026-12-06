@@ -41,7 +41,7 @@ export class PublicSearchService {
   async search(q: string, ip: string | undefined): Promise<SearchPreview> {
     const query = identifierSearchKey(q);
     return withSystem(this.db, async (tx) => {
-      const match = await this.match(tx, query);
+      const match = await matchCarByNumber(tx, query);
       const count = match ? await countReportRecords(tx, match.carId) : 0;
       let preview: SearchPreview = {
         query,
@@ -85,21 +85,26 @@ export class PublicSearchService {
       return preview;
     });
   }
+}
 
-  /** A plate a car has now (a past plate may be on another car), else a chassis number. */
-  private async match(tx: Parameters<Parameters<typeof withSystem>[1]>[0], query: string) {
-    if (normaliseRegNo(query)) {
-      const { rows } = await tx.execute(sql`
-        select car_id from car_registrations where reg_no = ${query} and valid_to is null limit 1`);
-      if (rows[0])
-        return { by: 'plate' as const, carId: String((rows[0] as { car_id: string }).car_id) };
-    }
-    if (normaliseChassisNo(query)) {
-      const { rows } = await tx.execute(
-        sql`select id from cars where chassis_no = ${query} limit 1`,
-      );
-      if (rows[0]) return { by: 'chassis' as const, carId: String((rows[0] as { id: string }).id) };
-    }
-    return null;
+/**
+ * The car a searched number means (api/15): a plate a car has now (a past plate may be on another
+ * car), else a chassis number. Also used to order a report by number (web/09), so car ids never
+ * need to reach the website.
+ */
+export async function matchCarByNumber(
+  tx: Parameters<Parameters<typeof withSystem>[1]>[0],
+  query: string,
+) {
+  if (normaliseRegNo(query)) {
+    const { rows } = await tx.execute(sql`
+      select car_id from car_registrations where reg_no = ${query} and valid_to is null limit 1`);
+    if (rows[0])
+      return { by: 'plate' as const, carId: String((rows[0] as { car_id: string }).car_id) };
   }
+  if (normaliseChassisNo(query)) {
+    const { rows } = await tx.execute(sql`select id from cars where chassis_no = ${query} limit 1`);
+    if (rows[0]) return { by: 'chassis' as const, carId: String((rows[0] as { id: string }).id) };
+  }
+  return null;
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { ReportSnapshot } from '@carfax/shared';
 import { describe, expect, it } from 'vitest';
 import { reportCssModule } from '../scripts/build-css';
-import { renderReportHtml } from '../src/index';
+import { renderReportHtml, reportPdfFooter } from '../src/index';
 
 const snapshot: ReportSnapshot = {
   version: 1,
@@ -80,6 +80,30 @@ describe('the report template', () => {
     expect(html).toContain('<style>'); // CSS inlined: no network when printing
   });
 
+  it('warnings first: rollback, then body work, then the mileage chart with the drop in red (web/09)', async () => {
+    const html = await renderReportHtml(snapshot, { locale: 'en', ...verify });
+    const at = (text: string) => html.indexOf(text);
+    expect(at('Mileage warnings</h2>')).toBeGreaterThan(0);
+    expect(at('Body work</h2>')).toBeGreaterThan(at('Mileage warnings</h2>'));
+    expect(at('data-testid="mileage-chart"')).toBeGreaterThan(at('Body work</h2>'));
+    expect(at('Service and repair records')).toBeGreaterThan(at('data-testid="mileage-chart"'));
+    expect(html.match(/data-drop="true"/g)).toHaveLength(1);
+    expect(html).toContain('Odometer readings over time, 3 readings');
+  });
+
+  it('no chart for fewer than two readings, and no body-work box without body work', async () => {
+    const one = {
+      ...snapshot,
+      summary: { ...snapshot.summary, bodyWork: 0, rollbacks: 0 },
+      mileage: snapshot.mileage.slice(0, 1),
+      rollbacks: [],
+      services: snapshot.services.slice(0, 1),
+    };
+    const html = await renderReportHtml(one, { locale: 'en', ...verify });
+    expect(html).not.toContain('mileage-chart');
+    expect(html).not.toContain('Body work</h2>');
+  });
+
   it('in Urdu, right to left', async () => {
     const html = await renderReportHtml(snapshot, { locale: 'ur', ...verify });
     expect(html).toContain('dir="rtl"');
@@ -103,5 +127,14 @@ describe('the report template', () => {
   it('report-css.ts is up to date with the template (run `pnpm --filter @carfax/report-template generate`)', async () => {
     const committed = readFileSync(new URL('../src/report-css.ts', import.meta.url), 'utf8');
     expect(committed).toBe(await reportCssModule());
+  });
+
+  it('the PDF footer carries the verification code and page numbers, in the right direction (web/10)', () => {
+    const en = reportPdfFooter('en', 'K7Q2M9XD');
+    expect(en).toContain('Verification code: K7Q2M9XD');
+    expect(en).toContain('<span class="pageNumber"></span> / <span class="totalPages"></span>');
+    expect(en).toContain('font-size:8px');
+    expect(reportPdfFooter('ur', 'K7Q2M9XD')).toContain('dir="rtl"');
+    expect(reportPdfFooter('en', '<b>')).not.toContain('<b>');
   });
 });

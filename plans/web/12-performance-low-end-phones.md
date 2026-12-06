@@ -42,3 +42,9 @@ The landing page, preview and report load quickly on a cheap Android phone over 
 
 ## From web/03 (Dec 6, 2026)
 - The landing page (web/03) hasn't been measured with Lighthouse yet: check it against the budget here.
+
+## From web/09 (Dec 6, 2026)
+- Measure `/reports/<id>` and `/s/<token>`: they render the report in the browser, so they ship `@carfax/report-template/document` and the `@carfax/i18n` dictionaries. If that's over budget, pass only the report's strings (like the other pages do) or split the template's text lookups.
+
+## From web/11 (Dec 6, 2026)
+- Analytics adds no SDK (a `fetch` to PostHog). Sentry's browser SDK loads lazily in its own chunk; only a small route manifest is on every page. Measure both when checking the page budget.

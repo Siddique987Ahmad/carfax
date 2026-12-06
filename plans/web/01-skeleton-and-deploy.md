@@ -48,3 +48,6 @@ An empty public site that runs locally and deploys to staging and production on 
 
 ## Open questions
 - Final brand and domain name (the product doc says the brand isn't decided).
+
+## From web/08 (Dec 6, 2026)
+- `turbo.json` now has `@carfax/web#typecheck` depending on the web build. The type-check reads `.next/types`, which `next build` rewrites, so running them side by side failed now and then with "Cannot find module ./routes.js".

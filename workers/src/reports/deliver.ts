@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { type Db, refundDealerCredit, schema, withSystem } from '@carfax/db';
 import type { Locale } from '@carfax/i18n';
-import { renderReportHtml } from '@carfax/report-template';
+import { renderReportHtml, reportPdfFooter } from '@carfax/report-template';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { BucketStorage } from '../storage';
 import type { PdfRenderer } from './pdf';
@@ -48,7 +48,9 @@ export async function makeOrderPdf(deps: PdfDeps, orderId: string): Promise<PdfR
     verifyUrl: verifyPageUrl(deps.publicWebUrl, verifyCode),
     verifyCode,
   });
-  const pdf = await deps.pdf.render(html);
+  const pdf = await deps.pdf.render(html, {
+    footer: reportPdfFooter(order.locale as Locale, verifyCode),
+  });
   const pdfKey = `${orderId}/${verifyCode}.pdf`;
   await deps.reports.put(pdfKey, pdf, 'application/pdf');
 

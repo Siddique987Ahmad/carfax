@@ -13,6 +13,8 @@ export const LIMITS = {
   reportSend: { limit: 5, windowSeconds: 3600, by: 'account' },
   /** Opening shared report links (api/17): enough for a dealer's buyers, not for guessing. */
   sharedReport: { limit: 60, windowSeconds: 3600, by: 'ip' },
+  /** QR verification (web/10): a scan per PDF; many more from one IP is someone guessing codes. */
+  verifyReport: { limit: 30, windowSeconds: 3600, by: 'ip' },
   /** Car ownership claims (api/20): a wrong chassis number is a guess; don't allow many. */
   ownerClaim: { limit: 10, windowSeconds: 3600, by: 'account' },
   /** Garage sign-ups from the website (web/05): one is enough; retries after a typo are fine. */

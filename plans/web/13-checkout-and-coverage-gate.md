@@ -49,3 +49,12 @@ Once a city has enough recorded cars, buyers there pay for reports by JazzCash, 
 - `POST /v1/payments/:provider/init` `{ orderId }` returns `checkout: { method, url, fields }`: for POST, submit `fields` as a form to `url`; for GET, go to `url`. JazzCash and Easypaisa return the buyer to `/reports/:orderId?payment=done|failed|pending`; then poll `GET /v1/payments/:orderId/status`. A provider that isn't set up is 503.
 - With `PAYMENTS_PROVIDER=fake`, checkout goes to `/dev/pay?provider=&ref=&amount=`: build that page to call `POST /v1/payments/:provider/simulate` `{ merchantRef, outcome }` and then go to the report page.
 - A failed payment leaves the order open: offer the other providers.
+
+## From web/08 (Dec 6, 2026)
+- The buyer signs in on `/check/<number>/report` (`SignedInGate`); put checkout inside the gate there, in place of the "comes next" text. Use `useSession().api` for `POST /v1/reports/orders`.
+
+## From web/09 (Dec 6, 2026)
+- `OrderButton` (`apps/web/src/components/report/OrderButton.tsx`) posts `{ number, locale }` to `POST /v1/reports/orders` and opens `/reports/<id>`. When the answer has `needsPayment`, it only says payment opens soon: put checkout there.
+
+## From web/11 (Dec 6, 2026)
+- Send `checkout_start`, `payment_success` and `payment_fail` from the API (server side, so ad blockers don't hide sales) to PostHog's capture API, with no phone, plate or order id: amount and payment method only. In the browser, `track()` in `apps/web/src/lib/analytics.ts` is the typed helper; add any browser-only event to `AnalyticsEvents` there.

@@ -18,3 +18,4 @@ export * from './trust-score';
 export * from './metrics';
 export * from './report-pricing';
 export * from './report-snapshot.fixture';
+export * from './report-survey';

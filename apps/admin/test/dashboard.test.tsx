@@ -29,6 +29,7 @@ const stats = {
   lastSnapshot: '2026-12-04',
   queues: { flaggedJobs: 7, pendingGarages: 2, openCorrections: 1 },
   revenue: { orders: 12, paidOrders: 3, revenuePkr: 4500, refunds: 1, refundedPkr: 1500 },
+  survey: [{ pricePkr: 1000, answers: 4, yes: 3, maybe: 1 }],
   metrics: [
     metric({
       metric: 'active_garages',
@@ -129,6 +130,9 @@ describe('dashboard (admin/16)', () => {
     const revenue = within(screen.getByRole('region', { name: 'Report revenue' }));
     expect(revenue.getByText('Rs 4,500')).toBeTruthy();
     expect(revenue.getByText('1 · Rs 1,500')).toBeTruthy();
+    const survey = within(screen.getByRole('table', { name: 'Survey answers by price' }));
+    expect(survey.getByText('Rs 1,000')).toBeTruthy();
+    expect(survey.getByText('3 (75%)')).toBeTruthy();
     const queues = within(screen.getByRole('region', { name: 'Waiting for the team' }));
     expect(queues.getByRole('link', { name: /7\s*Flagged jobs/ }).getAttribute('href')).toBe(
       '/jobs/flagged',

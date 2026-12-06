@@ -36,3 +36,9 @@ A buyer can find every report they've opened or paid for, without searching agai
 
 ## From api/17 (Dec 6, 2026)
 - List: `GET /v1/reports/orders`. Per order: `POST /v1/reports/:orderId/share` (30-day link, replaces the old one) and `POST /v1/reports/:orderId/send` (re-sends the link to the order's phone; 5 an hour).
+
+## From web/08 (Dec 6, 2026)
+- `/account/reports` exists (`apps/web/src/app/[locale]/account/reports/page.tsx`) behind `SignedInGate`, with an empty message. The account menu links to it. Load the list with `useSession().api` (it sends the access token): `GET /v1/reports/orders`.
+
+## From web/09 (Dec 6, 2026)
+- Each order opens at `/reports/<orderId>` (`ReportView`). The orders list response is now `BuyerOrdersDto` in the API client.

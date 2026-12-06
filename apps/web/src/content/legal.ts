@@ -97,7 +97,8 @@ export const PRIVACY: LegalDocument = {
         'The plates and chassis numbers you search, to show results and measure how often we have a history. Your IP address is kept only as a one-way code, for 30 days, to stop abuse.',
         "Your report orders and payments. Payments are made on JazzCash, Easypaisa or the card provider's own page: we never see your card number or wallet PIN.",
         'If you claim a car or report a wrong record: the claim, your message and our decision.',
-        'A sign-in cookie, so you stay signed in. No advertising cookies.',
+        'A sign-in cookie, so you stay signed in. No advertising or analytics cookies.',
+        'Which steps of the site are used (a search found a history, a report was opened, a survey answer), without your number, the plate or the report, and without cookies. Error reports when the site breaks, with plates, links and phone numbers removed.',
       ],
     },
     {
@@ -120,6 +121,7 @@ export const PRIVACY: LegalDocument = {
         'WhatsApp (Meta) and our SMS provider, to deliver codes, bills, reminders and report links.',
         'Payment providers, for payments you make.',
         'Our hosting and storage providers, who keep the data for us.',
+        'PostHog (usage counts) and Sentry (error reports), which receive the counts and error reports described above.',
         'Nobody else, unless the law requires it.',
       ],
     },

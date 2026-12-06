@@ -32,6 +32,7 @@ const card = (locale: 'en' | 'ur' = 'en') =>
   render(
     <PreviewCard
       query="LEA1234"
+      kind="plate"
       texts={previewTexts(locale)}
       coveredCities="Lahore"
       reportHref="/check/LEA1234/report"

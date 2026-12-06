@@ -2,11 +2,11 @@ import { schema } from '@carfax/db';
 import { QUEUES } from '@carfax/queue';
 import type { Job } from 'bullmq';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderReportHandler } from '../src/jobs/pdfs';
 import { buildOrderReport } from '../src/reports/build';
 import { makeOrderPdf, ordersWithoutPdf } from '../src/reports/deliver';
-import type { PdfRenderer } from '../src/reports/pdf';
+import { type PdfRenderer, PdfRenderer as PdfRendererClass } from '../src/reports/pdf';
 import { startWorkerTest, until, type WorkerTest } from './harness';
 
 let w: WorkerTest;
@@ -52,6 +52,7 @@ const orderRow = async (id: string) =>
 describe('a report PDF', () => {
   it('a free order is built, printed, stored privately, delivered, and the buyer gets the link on WhatsApp', async () => {
     const o = await order({ locale: 'ur' });
+    const print = vi.spyOn(PdfRendererClass.prototype, 'render');
     const started = Date.now();
     await w.queues.enqueue(QUEUES.reports, 'build', { orderId: o.id }, { jobId: o.id });
     const done = await until(async () => {
@@ -62,6 +63,12 @@ describe('a report PDF', () => {
     expect(done).toMatchObject({ status: 'delivered', pdfError: null });
     expect(done.verifyCode).toMatch(/^[2-9A-HJ-NP-Z]{8}$/);
     expect(done.pdfKey).toBe(`${o.id}/${done.verifyCode}.pdf`);
+    // Every page carries the verification code and page number (web/10).
+    const footer = print.mock.calls.at(-1)![1]!.footer!;
+    expect(footer).toContain(done.verifyCode!);
+    expect(footer).toContain('class="pageNumber"');
+    expect(footer).toContain('dir="rtl"');
+    print.mockRestore();
 
     const pdf = await w.reports.get(done.pdfKey!);
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');

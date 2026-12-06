@@ -16,10 +16,10 @@ Each plan is a thin slice that can be built, tested and shipped on its own. Buil
 | 05 | [Garage sign-up page](05-garage-signup.md) | built (Dec 6, 2026); Play Store link waits for the app's listing |
 | 06 | [Search box and number normalisation](06-search.md) | done (Dec 6, 2026) |
 | 07 | [Free preview](07-free-preview.md) | done (Dec 6, 2026) |
-| 08 | [Buyer login by phone OTP](08-buyer-login.md) | planned |
-| 09 | [Report page](09-report-page.md) | planned |
-| 10 | [PDF download and QR verification](10-pdf-and-verification.md) | planned |
-| 11 | [Analytics and error tracking](11-analytics-and-errors.md) | planned |
+| 08 | [Buyer login by phone OTP](08-buyer-login.md) | done (Dec 6, 2026) |
+| 09 | [Report page](09-report-page.md) | built (Dec 6, 2026); phone budget not measured |
+| 10 | [PDF download and QR verification](10-pdf-and-verification.md) | done (Dec 6, 2026) |
+| 11 | [Analytics and error tracking](11-analytics-and-errors.md) | built (accounts not yet set up) |
 | 12 | [Performance on low-end phones](12-performance-low-end-phones.md) | planned |
 
 ## Reports launch (once a city passes the coverage gate)

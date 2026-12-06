@@ -51,6 +51,7 @@ export default async function CheckPage({ params, searchParams }: Props) {
       <h1 className="text-2xl font-semibold">{t('web.check.title', { number: found.key })}</h1>
       <PreviewCard
         query={found.key}
+        kind={found.kind}
         texts={previewTexts(locale)}
         coveredCities={COVERED_CITIES.map((c) => t(`web.cities.${c}`)).join(
           locale === 'ur' ? '، ' : ', ',

@@ -5,3 +5,4 @@ export {
 } from './ReportDocument';
 export { qrSvg } from './qr';
 export { renderReportHtml } from './render';
+export { reportPdfFooter } from './footer';

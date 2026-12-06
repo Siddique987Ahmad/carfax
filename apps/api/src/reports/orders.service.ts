@@ -6,13 +6,14 @@ import {
   spendDealerCredit,
   withSystem,
 } from '@carfax/db';
-import { reportPrice } from '@carfax/shared';
+import { identifierSearchKey, reportPrice } from '@carfax/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { LIMITS } from '../common/throttle/limits';
 import { RateLimiterService } from '../common/throttle/rate-limiter.service';
 import type { SessionUser } from '../auth/token.service';
 import { DB } from '../db/db.module';
+import { matchCarByNumber } from '../public/search.service';
 import { AppError } from '../errors/app-error';
 import { QueueService } from '../queue/queue.module';
 
@@ -44,6 +45,15 @@ export class ReportOrdersService {
     private readonly limiter: RateLimiterService,
     private readonly queue: QueueService,
   ) {}
+
+  /** The car a searched plate or chassis number means; 404 if none (an order needs a known car). */
+  async carIdForNumber(number: string): Promise<string> {
+    const match = await withSystem(this.db, (tx) =>
+      matchCarByNumber(tx, identifierSearchKey(number)),
+    );
+    if (!match) throw new AppError('NOT_FOUND', 404, 'Car not found');
+    return match.carId;
+  }
 
   async create(
     user: SessionUser,

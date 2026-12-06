@@ -42,6 +42,16 @@ class StatsDto extends createZodDto(
         refundedPkr: z.number().int(),
       })
       .describe('Report orders created in the range, whole country (admin/17)'),
+    survey: z
+      .array(
+        z.object({
+          pricePkr: z.number().int(),
+          answers: z.number().int(),
+          yes: z.number().int(),
+          maybe: z.number().int(),
+        }),
+      )
+      .describe('"Would you have paid Rs X?" after free reports, per price asked (web/09)'),
     metrics: z.array(
       z.object({
         metric: z.enum(METRICS),

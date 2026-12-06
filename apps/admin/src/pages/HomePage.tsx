@@ -124,6 +124,39 @@ export function HomePage() {
               value={`${stats.data.revenue.refunds} · ${rupees(stats.data.revenue.refundedPkr)}`}
             />
           </section>
+          <Card>
+            <CardHeader>
+              <CardTitle>Would buyers pay? (pilot survey)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {stats.data.survey.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No answers in this range yet.</p>
+              ) : (
+                <table className="w-full text-sm" aria-label="Survey answers by price">
+                  <thead className="text-start text-muted-foreground">
+                    <tr>
+                      <th className="text-start font-normal">Price asked</th>
+                      <th className="text-end font-normal">Answers</th>
+                      <th className="text-end font-normal">Yes</th>
+                      <th className="text-end font-normal">Maybe</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.data.survey.map((s) => (
+                      <tr key={s.pricePkr} className="tabular-nums">
+                        <td>{rupees(s.pricePkr)}</td>
+                        <td className="text-end">{s.answers}</td>
+                        <td className="text-end">
+                          {s.yes} ({Math.round((s.yes / s.answers) * 100)}%)
+                        </td>
+                        <td className="text-end">{s.maybe}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </CardContent>
+          </Card>
           <section aria-label="Metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {TARGETED.map((name) => {
               const m = stats.data.metrics.find((x) => x.metric === name);

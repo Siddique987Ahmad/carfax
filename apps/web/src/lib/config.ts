@@ -18,6 +18,11 @@ const PublicConfigSchema = z.object({
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   /** The garage app's Play Store page (web/05). The link is hidden until the app is listed. */
   NEXT_PUBLIC_GARAGE_APP_URL: z.url().optional(),
+  /** PostHog project key (web/11). Without it no analytics are sent. */
+  NEXT_PUBLIC_POSTHOG_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_POSTHOG_HOST: z.url().default('https://eu.i.posthog.com'),
+  /** Sentry DSN for the website (web/11). Without it errors aren't reported. */
+  NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
 });
 
 const ServerConfigSchema = PublicConfigSchema.extend({
@@ -70,4 +75,7 @@ export const publicConfig = (): PublicConfig =>
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     NEXT_PUBLIC_GARAGE_APP_URL: process.env.NEXT_PUBLIC_GARAGE_APP_URL,
+    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   });

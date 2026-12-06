@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { type Db, schema, withSystem } from '@carfax/db';
-import { type ReportSnapshot, ReportSnapshotSchema } from '@carfax/shared';
+import {
+  type ReportSnapshot,
+  ReportSnapshotSchema,
+  type SurveyAnswer,
+  surveyPriceFor,
+} from '@carfax/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import { getConfig } from '../config';
 import { DB } from '../db/db.module';
 import { AppError } from '../errors/app-error';
@@ -47,6 +52,22 @@ type OrderRow = typeof schema.reportOrders.$inferSelect;
  * at order time (workers/06) and has no customer or owner details: the shared schema is strict,
  * so a field that isn't in it fails the parse instead of reaching the buyer.
  */
+export interface VerifySummary {
+  code: string;
+  withdrawn: boolean;
+  builtAt: string;
+  car: { make: string | null; model: string | null; year: number | null };
+  regNo: string | null;
+  chassisLast4: string | null;
+  records: number;
+  firstDate: string | null;
+  lastDate: string | null;
+  lastOdometerKm: number | null;
+  rollbacks: number;
+  bodyWork: number;
+  underReview: number;
+}
+
 @Injectable()
 export class ReportService {
   constructor(
@@ -108,6 +129,76 @@ export class ReportService {
     );
     await this.queue.enqueueMessage(message!.id);
     return { queued: true };
+  }
+
+  /**
+   * The pilot survey for a free report (web/09): the price to ask about and the answer, if given.
+   * Not asked for paid orders or a dealer's credit orders (they paid through their plan).
+   */
+  async survey(buyerId: string, orderId: string) {
+    const order = await this.own(buyerId, orderId);
+    const ask = order.pricePkr === 0 && !(await this.paidWithCredit(orderId));
+    const [row] = await withSystem(this.db, (tx) =>
+      tx.select().from(schema.reportSurveys).where(eq(schema.reportSurveys.orderId, orderId)),
+    );
+    return {
+      ask,
+      pricePkr: row?.pricePkr ?? surveyPriceFor(orderId),
+      answer: (row?.answer ?? null) as SurveyAnswer | null,
+    };
+  }
+
+  /** Stores the answer once; a second answer is 409, so the counts can't be stuffed. */
+  async answerSurvey(buyerId: string, orderId: string, answer: SurveyAnswer) {
+    const current = await this.survey(buyerId, orderId);
+    if (!current.ask) throw new AppError('CONFLICT', 409, 'This report has no survey');
+    if (current.answer) throw new AppError('CONFLICT', 409, 'Already answered');
+    const inserted = await withSystem(this.db, (tx) =>
+      tx
+        .insert(schema.reportSurveys)
+        .values({ orderId, answer, pricePkr: current.pricePkr })
+        .onConflictDoNothing()
+        .returning({ orderId: schema.reportSurveys.orderId }),
+    );
+    if (inserted.length === 0) throw new AppError('CONFLICT', 409, 'Already answered');
+    return { ...current, answer };
+  }
+
+  /**
+   * What the QR code on a PDF opens (web/10): a summary, never the report. Someone holding a PDF
+   * compares the car, date, record count, latest reading and warnings; an edited PDF disagrees.
+   * Unknown codes are 404. A refunded or cancelled report says it was withdrawn.
+   */
+  async verify(code: string): Promise<VerifySummary> {
+    const o = schema.reportOrders;
+    const [order] = await withSystem(this.db, (tx) =>
+      tx.select().from(o).where(eq(o.verifyCode, code.toUpperCase())),
+    );
+    if (!order?.reportSnapshot) throw new AppError('NOT_FOUND', 404, 'No report has this code');
+    const report = ReportSnapshotSchema.parse(order.reportSnapshot);
+    return {
+      code: order.verifyCode!,
+      withdrawn: order.status === 'refunded' || order.status === 'cancelled',
+      builtAt: report.builtAt,
+      car: { make: report.car.make, model: report.car.model, year: report.car.year },
+      regNo: report.car.regNo,
+      chassisLast4: report.car.chassisLast4,
+      records: report.summary.records,
+      firstDate: report.summary.firstDate,
+      lastDate: report.summary.lastDate,
+      lastOdometerKm: report.summary.lastOdometerKm,
+      rollbacks: report.summary.rollbacks,
+      bodyWork: report.summary.bodyWork,
+      underReview: report.summary.underReview,
+    };
+  }
+
+  private async paidWithCredit(orderId: string): Promise<boolean> {
+    const { rows } = await withSystem(this.db, (tx) =>
+      tx.execute(sql`
+        select 1 from dealer_credit_ledger where order_id = ${orderId} and reason = 'use' limit 1`),
+    );
+    return rows.length > 0;
   }
 
   private async own(buyerId: string, orderId: string): Promise<OrderRow> {

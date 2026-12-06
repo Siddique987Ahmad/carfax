@@ -56,3 +56,6 @@ Each report snapshot becomes a PDF stored privately, and the buyer gets a link t
 
 ## From workers/06 (Dec 5, 2026)
 - Queue the PDF job at the end of `buildOrderReport` (`workers/src/reports/build.ts`, marked there), render from `report_orders.report_snapshot` (`ReportSnapshotSchema`), and set the order `delivered` here. City codes and work types need i18n labels; the "only what partner workshops recorded" statement isn't in the snapshot.
+
+## From web/10 (Dec 6, 2026)
+- `PdfRenderer.render(html, { footer })` now prints a footer on every page; `makeOrderPdf` passes `reportPdfFooter(locale, verifyCode)` (verification code and page number). The verification page is `/v/<code>`, backed by `GET /v1/public/verify/:code`.

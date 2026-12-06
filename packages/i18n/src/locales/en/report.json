@@ -30,5 +30,8 @@
   "disclaimer": "This report shows only what partner workshops recorded in the Carfax app. Work done elsewhere doesn't appear, so a short history isn't proof that nothing else happened. Always have the car inspected before you buy.",
   "verify": "Check this report is genuine: scan the code or open {url}",
   "verifyCode": "Verification code: {code}",
-  "page": "Page"
+  "page": "Page",
+  "mileageAlt": "Odometer readings over time, {count} readings. Red dots are readings lower than an earlier one.",
+  "bodyWorkTitle": "Body work",
+  "bodyWorkNote": "Denting or painting can mean the car was repaired after an accident. Ask the seller about it and have the body checked."
 }

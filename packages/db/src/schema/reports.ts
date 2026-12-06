@@ -123,3 +123,29 @@ export const searches = pgTable(
     }),
   ],
 );
+
+/**
+ * The pilot's "Would you have paid Rs X for this?" (web/09): one answer per order, from its buyer.
+ * The price asked is stored with the answer (surveyPriceFor), for the dashboard's demand test.
+ */
+export const reportSurveys = pgTable(
+  'report_surveys',
+  {
+    orderId: uuid()
+      .primaryKey()
+      .references(() => reportOrders.id, { onDelete: 'cascade' }),
+    answer: text().notNull(),
+    pricePkr: integer().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('report_surveys_answer', sql`${t.answer} IN ('yes', 'maybe', 'no')`), // SURVEY_ANSWERS
+    check('report_surveys_price_positive', sql`${t.pricePkr} > 0`),
+    index().on(t.createdAt),
+    pgPolicy('report_surveys_system_only', {
+      for: 'all',
+      using: sql`current_setting('app.scope', true) = 'system'`,
+      withCheck: sql`current_setting('app.scope', true) = 'system'`,
+    }),
+  ],
+);

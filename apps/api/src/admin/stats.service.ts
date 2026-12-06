@@ -58,6 +58,19 @@ export class AdminStatsService {
         refunds: number;
         refunded: number;
       }[];
+      // The pilot's demand test (web/09): "Would you have paid Rs X?", per price asked.
+      const survey = (
+        await tx.execute(sql`
+          select price_pkr::int as price,
+                 count(*)::int as answers,
+                 count(*) filter (where answer = 'yes')::int as yes,
+                 count(*) filter (where answer = 'maybe')::int as maybe
+          from report_surveys
+          where created_at >= (${q.from}::date)::timestamp at time zone 'Asia/Karachi'
+            and created_at < (${q.to}::date + 1)::timestamp at time zone 'Asia/Karachi'
+          group by price_pkr order by price_pkr`)
+      ).rows as { price: number; answers: number; yes: number; maybe: number }[];
+
       const cities = (
         await tx.execute(sql`select distinct city from garages order by city`)
       ).rows.map((r) => String(r.city));
@@ -102,6 +115,12 @@ export class AdminStatsService {
           pendingGarages: live!.pending_garages,
           openCorrections: live!.open_corrections,
         },
+        survey: survey.map((r) => ({
+          pricePkr: r.price,
+          answers: r.answers,
+          yes: r.yes,
+          maybe: r.maybe,
+        })),
         revenue: {
           orders: revenue!.orders,
           paidOrders: revenue!.paid_orders,

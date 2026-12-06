@@ -100,6 +100,9 @@
       "env": ["NEXT_PUBLIC_*", "SITE_ENV"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
+    "@carfax/web#typecheck": {
+      "dependsOn": ["build"]
+    },
     "@carfax/web#dev": {
       "dependsOn": ["^build"],
       "cache": false,
