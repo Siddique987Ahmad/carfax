@@ -19,10 +19,9 @@ describe('config', () => {
 });
 
 describe('routes', () => {
-  it('/ is the dashboard placeholder, inside the shell', () => {
+  it('/ is the dashboard, inside the shell', () => {
     at('/');
     expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeTruthy();
-    expect(screen.getByText('http://api.test')).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
   });
 

@@ -12,4 +12,6 @@ export const RETENTION_DAYS = {
   deadRefreshToken: 1,
   /** A report order that was never paid, so never built. */
   unpaidOrder: 30,
+  /** The caller's IP hash on a public search (api/15); the search row itself stays for the metrics. */
+  searchIpHash: 30,
 } as const;

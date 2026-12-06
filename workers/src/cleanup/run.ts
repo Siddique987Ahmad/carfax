@@ -1,11 +1,16 @@
 import type { Db } from '@carfax/db';
 import type { BucketStorage } from '../storage';
-import { deadRefreshTokens, orphanPhotos, unpaidOrders } from './rules';
+import { deadRefreshTokens, orphanPhotos, searchIpHashes, unpaidOrders } from './rules';
 
 export interface CleanupReport {
   dryRun: boolean;
   /** How many each rule removed (or would remove, in a dry run). Counts only, never contents. */
-  counts: { orphanPhotos: number; deadRefreshTokens: number; unpaidOrders: number };
+  counts: {
+    orphanPhotos: number;
+    deadRefreshTokens: number;
+    unpaidOrders: number;
+    searchIpHashes: number;
+  };
   /** Rules that threw (their count is -1), with the error. */
   failed: string[];
 }
@@ -24,6 +29,7 @@ export async function runCleanup(
     orphanPhotos: () => orphanPhotos(deps.db, deps.storage, o),
     deadRefreshTokens: () => deadRefreshTokens(deps.db, o),
     unpaidOrders: () => unpaidOrders(deps.db, o),
+    searchIpHashes: () => searchIpHashes(deps.db, o),
   };
   const counts = {} as CleanupReport['counts'];
   const failed: string[] = [];

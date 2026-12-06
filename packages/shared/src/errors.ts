@@ -29,6 +29,8 @@ export const ERROR_CODES = [
   'OTP_EXPIRED',
   /** Too many wrong tries; the code is gone. Ask for a new one. */
   'OTP_LOCKED',
+  /** The plate or chassis belongs to another car: merge the two instead (admin/12, admin/13); details.carId. */
+  'MERGE_INSTEAD',
   'SERVICE_UNAVAILABLE',
   'INTERNAL',
 ] as const;

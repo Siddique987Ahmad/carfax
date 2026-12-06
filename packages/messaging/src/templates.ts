@@ -14,6 +14,8 @@ export const WHATSAPP_TEMPLATES = {
   reminder: 'carfax_service_reminder',
   /** UTILITY: messages.reportTemplate. */
   report: 'carfax_report_ready',
+  /** UTILITY: messages.disputeTemplate (admin/19). */
+  disputeResult: 'carfax_dispute_result',
 } as const;
 
 /** Template parameters can't hold newlines or tabs, or runs of spaces; keep them short. */
@@ -129,4 +131,35 @@ export function reportReadyMessage(
     components: [{ type: 'body', parameters: [report.car, report.plate, report.link].map(text) }],
   };
   return { to, kind: 'report', whatsapp, sms: t(locale, 'messages.reportSms', { ...report }) };
+}
+
+/** The outcome of a car owner's dispute (admin/19): fixed or not, with the team's note. */
+export function disputeResultMessage(
+  to: string,
+  dispute: { car: string; plate: string; fixed: boolean; note: string },
+  locale: Locale = 'en',
+): OutgoingMessage {
+  const outcome = t(locale, dispute.fixed ? 'messages.disputeFixed' : 'messages.disputeRejected');
+  const whatsapp: WhatsAppTemplate = {
+    name: WHATSAPP_TEMPLATES.disputeResult,
+    language: locale,
+    category: 'utility',
+    components: [
+      {
+        type: 'body',
+        parameters: [dispute.car, dispute.plate, outcome, dispute.note].map(text),
+      },
+    ],
+  };
+  return {
+    to,
+    kind: 'dispute_result',
+    whatsapp,
+    sms: t(locale, 'messages.disputeSms', {
+      car: dispute.car,
+      plate: dispute.plate,
+      outcome,
+      note: templateParam(dispute.note, 300),
+    }),
+  };
 }

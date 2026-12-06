@@ -39,3 +39,10 @@ A dealer on a monthly plan checks cars using their credits, checks several cars 
 
 ## Open questions
 - Should dealers be able to buy more credits on the site, or only through our team? Proposed: through our team at first.
+
+## From admin/18 (Dec 6, 2026)
+- Spend a credit by inserting a `use` row (change −1, `order_id` set) in the same transaction as the order, after checking the balance with the account locked (`startDealerMonth` locks the same row). Credits expire at month end; `dealerBalance` in `@carfax/db` gives the balance.
+
+## From api/19 (Dec 6, 2026)
+- `GET /v1/dealer/credits` gives the plan, `balance` and the last 50 ledger rows (404 if the user isn't a dealer). Order with `POST /v1/reports/orders` `{ carId, payWith: 'credits' }`: 409 `details.reason: 'no_credits'` when the month's credits are used up; 403 `not_active` for a paused plan.
+- Share reports with buyers via `POST /v1/reports/:orderId/share` (api/17).

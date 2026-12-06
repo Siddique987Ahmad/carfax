@@ -1,14 +1,18 @@
 import enBill from './locales/en/bill.json';
 import enCommon from './locales/en/common.json';
 import enMessages from './locales/en/messages.json';
+import enNotice from './locales/en/notice.json';
 import enReminder from './locales/en/reminder.json';
 import enReport from './locales/en/report.json';
+import enWeb from './locales/en/web.json';
 import enWorkTypes from './locales/en/workTypes.json';
 import urBill from './locales/ur/bill.json';
 import urCommon from './locales/ur/common.json';
 import urMessages from './locales/ur/messages.json';
+import urNotice from './locales/ur/notice.json';
 import urReminder from './locales/ur/reminder.json';
 import urReport from './locales/ur/report.json';
+import urWeb from './locales/ur/web.json';
 import urWorkTypes from './locales/ur/workTypes.json';
 
 export const LOCALES = ['en', 'ur'] as const;
@@ -24,6 +28,13 @@ const en = {
   report: enReport,
   /** WhatsApp templates and SMS texts (workers/04). `{{n}}` are WhatsApp template placeholders. */
   messages: enMessages,
+  /** The public website (web/02): shared bits; each page item adds its own keys. */
+  web: enWeb,
+  /**
+   * The privacy notice (web/04): the same words on the garage app's job card and the website, so
+   * customers are told the same thing in the workshop and online. Change only with legal review.
+   */
+  notice: enNotice,
 };
 export type Messages = typeof en;
 
@@ -35,6 +46,8 @@ const ur: Messages = {
   reminder: urReminder,
   report: urReport,
   messages: urMessages,
+  web: urWeb,
+  notice: urNotice,
 };
 
 export const messages: Record<Locale, Messages> = { en, ur };

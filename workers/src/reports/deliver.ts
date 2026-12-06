@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { type Db, schema, withSystem } from '@carfax/db';
+import { type Db, refundDealerCredit, schema, withSystem } from '@carfax/db';
 import type { Locale } from '@carfax/i18n';
 import { renderReportHtml } from '@carfax/report-template';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -109,6 +109,8 @@ export async function recordPdfFailure(db: Db, orderId: string, reason: string):
       .where(and(eq(schema.reportOrders.id, orderId), isNull(schema.reportOrders.pdfKey)))
       .returning({ status: schema.reportOrders.status, pricePkr: schema.reportOrders.pricePkr });
     if (!order) return;
+    // A dealer's credit comes back (api/19); a no-op for orders that used none.
+    const creditBack = await refundDealerCredit(tx, orderId, 'The report PDF could not be made');
     await tx.insert(schema.auditLogs).values({
       action: 'report.pdf_failed',
       entity: 'report_order',
@@ -117,7 +119,7 @@ export async function recordPdfFailure(db: Db, orderId: string, reason: string):
         order.status === 'paid' && order.pricePkr > 0
           ? 'The report PDF could not be made after every retry. The buyer paid: refund them.'
           : 'The report PDF could not be made after every retry.',
-      after: { pdfError: errorCode },
+      after: { pdfError: errorCode, ...(creditBack ? { dealerCreditRefunded: true } : {}) },
     });
   });
 }

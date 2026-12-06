@@ -124,10 +124,10 @@ describe('roles (admin/06)', () => {
   });
 
   it('a super admin sees and opens them', () => {
-    renderApp('/team');
+    renderApp('/audit');
     const menu = within(screen.getByRole('navigation', { name: 'Main' }));
     expect(menu.getByRole('link', { name: 'Team' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Team' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Audit log' })).toBeTruthy();
   });
 });
 

@@ -60,6 +60,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
       code = exception.code;
       message = exception.message;
       details = exception.details;
+    } else if (isBodyParserError(exception)) {
+      // Express's body parser (api/14): too large (413) or not valid JSON (400). The client's fault.
+      status = exception.status;
+      code = 'BAD_REQUEST';
+      message =
+        exception.type === 'entity.too.large'
+          ? 'The request body is too large (1 MB at most)'
+          : 'The request body could not be read';
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       code = CODE_BY_STATUS[status] ?? (status >= 500 ? 'INTERNAL' : 'BAD_REQUEST');
@@ -77,6 +85,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const body: ApiError = {
       error: { code, message, requestId, ...(details === undefined ? {} : { details }) },
     };
+    // Over a rate limit (api/14): the standard header too, for clients and proxies that read it.
+    const retryAfter = (details as { retryAfterSeconds?: unknown } | undefined)?.retryAfterSeconds;
+    if (status === 429 && typeof retryAfter === 'number') res.setHeader('Retry-After', retryAfter);
     res.status(status).json(body);
   }
+}
+
+/** An error from Express's body parser: it carries an HTTP status and a `type` like 'entity.too.large'. */
+function isBodyParserError(e: unknown): e is { status: number; type: string } {
+  const x = e as { status?: unknown; type?: unknown } | null;
+  return (
+    typeof x?.type === 'string' && typeof x.status === 'number' && x.status >= 400 && x.status < 500
+  );
 }

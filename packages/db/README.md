@@ -32,11 +32,13 @@ All commands run from the repo root and read `.env` (`pnpm env:init`). The local
 
 ## Seed data (db/08)
 
-| Command                         | What it does                                                         |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `pnpm db:reset`                 | **Local only.** Wipes the database, migrates, and loads the dev data |
-| `pnpm db:reset:demo`            | **Local only.** Same, with the demo data instead                     |
-| `pnpm db:seed` / `db:seed:demo` | Loads the data into an empty database (refuses if it has data)       |
+| Command                         | What it does                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm db:reset`                 | **Local only.** Wipes the database, migrates, and loads the dev data                   |
+| `pnpm db:reset:demo`            | **Local only.** Same, with the demo data instead                                       |
+| `pnpm db:seed` / `db:seed:demo` | Loads the data into an empty database (refuses if it has data)                         |
+| `pnpm db:seed:photos`           | Afterwards: a sample image for every seeded photo (needs the photo bucket; admin/10)   |
+| `pnpm metrics:backfill`         | Afterwards: the dashboard's daily metrics for the last 365 days (`--days=N`; admin/16) |
 
 - **dev:** 8 garages in Lahore and Islamabad (one pending, one suspended), about 300 cars and 2,000 jobs over 18 months, about 5% flagged. It includes rollbacks, missing and misread odometer photos, too many visits in a week, broken odometers, duplicate cars with plate typos, a plate that moved to another car, and reminders (about a third of customers come back).
 - **demo:** 3 Lahore garages and three car stories: `LEA-1234` Corolla (clean history), `LEB-5678` Civic (92,400 → 61,300 km rollback), `LEC-9012` City (accident repairs with before/after photos).

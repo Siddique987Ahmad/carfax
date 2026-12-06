@@ -41,3 +41,6 @@ We can see how buyers move from search to report and where they drop off, and we
 
 ## Open questions
 - Use PostHog's EU cloud or self-host? Depends on the lawyer's view of data leaving Pakistan.
+
+## From web/04 (Dec 6, 2026)
+- The privacy policy (`apps/web/src/content/legal.ts`) says there are no analytics or advertising cookies. If analytics sets cookies, update it and ask the lawyer about a cookie notice.

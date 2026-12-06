@@ -1,3 +1,10 @@
+import { PublicModule } from './public/public.module';
+import { ReportsModule } from './reports/reports.module';
+import { PaymentsModule } from './payments/payments.module';
+import { DealerModule } from './dealer/dealer.module';
+import { OwnerModule } from './owner/owner.module';
+import { RateLimitGuard } from './common/throttle/rate-limit.guard';
+import { ThrottleModule } from './common/throttle/throttle.module';
 import { type DynamicModule, Module, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { SentryModule } from '@sentry/nestjs/setup';
@@ -38,6 +45,11 @@ export interface AppModuleOptions {
     SentryModule.forRoot(),
     DbModule,
     RedisModule,
+    ThrottleModule,
+    ReportsModule,
+    PaymentsModule,
+    DealerModule,
+    OwnerModule,
     MessagingModule,
     AuthModule,
     GaragesModule,
@@ -52,11 +64,14 @@ export interface AppModuleOptions {
     RemindersModule,
     AdminModule,
     WebhooksModule,
+    PublicModule,
   ],
   controllers: [HealthController],
   providers: [
     // Every route must declare who may call it (api/04); routes without a rule are refused.
     { provide: APP_GUARD, useClass: AccessGuard },
+    // Then blocked IPs, rate limits and the human check (api/14); after access, so it knows the user.
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     // Every body, query and param with a Zod DTO is checked; failures become VALIDATION_FAILED.
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     // Responses with a Zod DTO are checked too, so the API can't send fields it shouldn't.

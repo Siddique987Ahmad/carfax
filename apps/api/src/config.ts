@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkMessagingConfig, messagingEnv } from '@carfax/messaging';
+import { checkPaymentsConfig, paymentsEnv } from '@carfax/payments';
 import { z } from 'zod';
 
 // Locally, read the repo's .env (pnpm env:init). Real environments pass variables directly.
@@ -31,6 +32,8 @@ const ConfigSchema = z
      * WhatsApp Cloud API and SMS gateway settings, and the webhook secrets. See @carfax/messaging.
      */
     ...messagingEnv,
+    /** Report payments (api/18): see @carfax/payments. */
+    ...paymentsEnv,
     /** Photo storage: Cloudflare R2 in real environments, SeaweedFS locally (setup/03). */
     S3_ENDPOINT: z.url(),
     /**
@@ -43,11 +46,13 @@ const ConfigSchema = z
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     S3_FORCE_PATH_STYLE: z.stringbool().default(false),
     S3_BUCKET_PHOTOS: z.string().min(1),
+    /** Report PDFs (workers/07); the API only signs short-lived download links. */
+    S3_BUCKET_REPORTS: z.string().min(1).default('reports'),
     /** The public website, for links sent to customers (e.g. bill pages, api/12). */
     PUBLIC_WEB_URL: z.url().default('http://localhost:3001'),
     /**
      * Browser apps allowed to call the API from another origin (admin/03), comma-separated, e.g.
-     * https://admin.example.pk. Empty outside production: the local admin app (ports 5173, 4173).
+     * https://admin.example.pk. Empty outside production: the local admin app (ports 5173, 4173) and website (3001, web/01).
      */
     CORS_ORIGINS: z
       .string()
@@ -59,13 +64,23 @@ const ConfigSchema = z
           .filter(Boolean),
       )
       .pipe(z.array(z.url())),
+    /**
+     * Cloudflare Turnstile secret (api/14), for the human check on OTP requests from the website
+     * and on search. Required in production; empty elsewhere: any non-empty token passes.
+     */
+    TURNSTILE_SECRET_KEY: z.string().default(''),
+    /**
+     * How many proxies sit in front of the API (Cloudflare, the load balancer), so `req.ip` is the
+     * caller's address for the per-IP limits (api/14). 0 locally.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     /** Empty locally: Sentry is off. */
     SENTRY_DSN: z.union([z.literal(''), z.url()]).default(''),
     /** Only to check the app isn't given the owner's connection by mistake. */
     MIGRATION_DATABASE_URL: z.url().optional(),
   })
   .superRefine((c, ctx) => {
-    for (const [path, message] of checkMessagingConfig(c))
+    for (const [path, message] of [...checkMessagingConfig(c), ...checkPaymentsConfig(c)])
       ctx.addIssue({ code: 'custom', path: [path], message });
     if (
       c.MESSAGING_PROVIDER === 'live' &&
@@ -78,6 +93,10 @@ const ConfigSchema = z
         message: 'the delivery webhook needs WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN',
       });
     }
+  })
+  .refine((c) => c.NODE_ENV !== 'production' || c.TURNSTILE_SECRET_KEY !== '', {
+    message: 'the human check (api/14) needs TURNSTILE_SECRET_KEY in production',
+    path: ['TURNSTILE_SECRET_KEY'],
   })
   .refine((c) => c.DATABASE_URL !== c.MIGRATION_DATABASE_URL, {
     message:

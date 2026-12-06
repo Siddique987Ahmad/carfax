@@ -11,7 +11,7 @@ Each report snapshot becomes a PDF stored privately, and the buyer gets a link t
 - **PDFs run on their own queue with low concurrency** (1–2 at a time), because headless Chrome uses a lot of memory.
 - **Stored in the private `reports` bucket** and served by short-lived signed URLs, as the tech doc says.
 - **The PDF carries a QR code** that opens the report's verification page, so a printed copy can be checked. PakWheels inspection reports do the same.
-- **If the PDF fails** after retries, the order goes to admin (admin/17) and is refunded automatically, as in the tech doc's buying flow.
+- **If the PDF fails** after retries, the order goes to admin (admin/17: shown as "PDF failed", where "Resend report" tries again) and is refunded automatically, as in the tech doc's buying flow.
 
 ### Decided while building (Dec 5, 2026)
 - **The template package, not the web app's print page** (web/10 had proposed Puppeteer printing `/reports/[orderId]/print`): there's no web app yet, and a shared package keeps the PDF independent of the site being up. `packages/report-template` has `<ReportDocument snapshot locale verification>` (React, Tailwind classes), which web/09 renders on the page, and `renderReportHtml()`, one self-contained HTML document for the PDF.

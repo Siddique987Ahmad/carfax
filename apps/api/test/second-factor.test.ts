@@ -48,9 +48,14 @@ describe('TOTP (RFC 6238)', () => {
   });
 });
 
+let ip = 0;
 /** Phone code for a team member: returns the second-factor ticket. */
 async function phoneStep(phone: string) {
-  await t.http.post('/v1/auth/otp/request').send({ phone, audience: 'admin' }).expect(200);
+  await t.http
+    .post('/v1/auth/otp/request')
+    .set('x-forwarded-for', `10.8.0.${++ip}`)
+    .send({ phone, audience: 'admin' })
+    .expect(200);
   const res = await t.http
     .post('/v1/auth/otp/verify')
     .send({ phone, audience: 'admin', code: t.lastCode(phone) })

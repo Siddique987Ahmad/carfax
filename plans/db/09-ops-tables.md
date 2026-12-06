@@ -1,6 +1,6 @@
 # db/09 — Spot-checks and daily metrics
 
-Status: planned · Phase: pilot · Depends on: db/03, db/05
+Status: done (Dec 5, 2026) · Phase: pilot · Depends on: db/03, db/05
 
 ## Goal
 Tables for the ops work that starts once real garages are logging: recording spot-check visits, and storing daily numbers for the dashboard.
@@ -30,8 +30,13 @@ Tables for the ops work that starts once real garages are logging: recording spo
 - `packages/db/src/schema/ops.ts`, `packages/db/migrations/*`, `packages/shared/src/metrics.ts`, `packages/db/seed/*`
 
 ## Done when
-- [ ] Writing the same day's metric twice keeps one row with the latest value
-- [ ] A spot-check can't point at a garage or user that doesn't exist
+- [x] Writing the same day's metric twice keeps one row with the latest value
+- [x] A spot-check can't point at a garage or user that doesn't exist
+
+### Decided while building (Dec 5, 2026)
+- `garage_spot_checks` was built with admin/15 (migration 0022): system-only row-level security, so garages never see visits.
+- `daily_metrics` was built with admin/16 (migration 0023). `value` may be null when a metric has nothing to measure that day. The metric list is `METRICS` in `packages/shared/src/metrics.ts`.
+- **No seed rows:** the dev seed writes none. The real calculation fills the table: `pnpm metrics:backfill` after `pnpm db:seed`, so the sample numbers are never made up.
 
 ## Open questions
 - None

@@ -34,6 +34,9 @@ env:
   S3_BUCKET_REPORTS: reports
   # The admin app's build needs the API address (admin/01).
   VITE_API_URL: http://localhost:3000
+  # The website's build checks its settings (web/01).
+  NEXT_PUBLIC_API_URL: http://localhost:3000
+  NEXT_PUBLIC_SITE_URL: http://localhost:3001
   MESSAGING_PROVIDER: memory
   JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-000
   OTP_SECRET: ci-only-otp-secret-not-used-anywhere-else-000

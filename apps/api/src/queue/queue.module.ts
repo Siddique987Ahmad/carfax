@@ -98,6 +98,29 @@ export class QueueService implements OnApplicationShutdown {
     }
   }
 
+  /**
+   * Asks the workers to build an order's report, or make its PDF (admin/17 "resend"). A fresh queue
+   * id each time, so an earlier finished entry doesn't swallow it; the workers skip finished steps.
+   * A new order (api/16) passes `jobId: orderId`, so a double submit queues one build.
+   */
+  async enqueueReport(
+    step: 'build' | 'render-report',
+    orderId: string,
+    opts: { jobId?: string } = {},
+  ): Promise<void> {
+    const queue = step === 'build' ? QUEUES.reports : QUEUES.pdfs;
+    try {
+      await Promise.race([
+        this.client.enqueue(queue, step as never, { orderId } as never, {
+          jobId: opts.jobId ?? `resend-${orderId}-${randomUUID()}`,
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000)),
+      ]);
+    } catch (error) {
+      this.logger.warn(`couldn't queue the report; the sweeper will: ${(error as Error).message}`);
+    }
+  }
+
   async onApplicationShutdown() {
     await this.client.close();
     this.connection.disconnect();

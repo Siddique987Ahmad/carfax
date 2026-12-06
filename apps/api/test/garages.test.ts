@@ -242,3 +242,54 @@ describe('stats', () => {
     });
   });
 });
+
+describe('the website sign-up form (web/05)', () => {
+  const application = (phone: string) => ({
+    ownerName: 'Ahmed Raza',
+    phone,
+    garageName: 'Raza Autos',
+    city: 'Lahore',
+    area: 'Montgomery Road',
+    specialties: ['engine', 'ac'],
+  });
+
+  it('creates a pending garage with the area and specialties, and names the owner', async () => {
+    const phone = nextPhone();
+    const owner = await t.asUser(phone);
+    const local = `0${phone.slice(3, 6)}-${phone.slice(6)}`;
+    const { body } = await owner.http
+      .post('/v1/garage/applications')
+      .send(application(local))
+      .expect(201);
+    expect(body).toMatchObject({
+      name: 'Raza Autos',
+      address: 'Montgomery Road',
+      status: 'pending',
+    });
+    const [row] = await t.db.select().from(schema.garages).where(eq(schema.garages.id, body.id));
+    expect(row!.specialties).toEqual(['engine', 'ac']);
+    const [user] = await t.db.select().from(schema.users).where(eq(schema.users.phone, phone));
+    expect(user!.name).toBe('Ahmed Raza');
+  });
+
+  it('the same phone cannot apply twice', async () => {
+    const phone = nextPhone();
+    const owner = await t.asUser(phone);
+    await owner.http.post('/v1/garage/applications').send(application(phone)).expect(201);
+    const res = await owner.http
+      .post('/v1/garage/applications')
+      .send({ ...application(phone), garageName: 'Another' })
+      .expect(409);
+    expect(res.body.error.code).toBe('CONFLICT');
+  });
+
+  it("refuses someone else's phone, an empty work list, and no sign-in", async () => {
+    const owner = await t.asUser(nextPhone());
+    await owner.http.post('/v1/garage/applications').send(application(nextPhone())).expect(403);
+    await owner.http
+      .post('/v1/garage/applications')
+      .send({ ...application(nextPhone()), specialties: [] })
+      .expect(400);
+    await t.http.post('/v1/garage/applications').send(application(nextPhone())).expect(401);
+  });
+});

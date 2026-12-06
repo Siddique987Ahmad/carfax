@@ -3,4 +3,5 @@ export {
   type ReportDocumentProps,
   type ReportVerification,
 } from './ReportDocument';
-export { qrSvg, renderReportHtml } from './render';
+export { qrSvg } from './qr';
+export { renderReportHtml } from './render';

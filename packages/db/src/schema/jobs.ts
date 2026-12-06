@@ -90,6 +90,8 @@ export const jobs = pgTable(
     index('jobs_car_date').on(t.carId, t.serviceDate),
     // Sync pulls (api/09).
     index().on(t.garageId, t.updatedAt),
+    /** Garage activity for the admin list (admin/07): jobs in the last 7 days, last job date. */
+    index('jobs_garage_date').on(t.garageId, t.serviceDate),
     // The flagged-jobs review queue, oldest first (admin/09).
     index('jobs_flagged_queue')
       .on(t.syncedAt)

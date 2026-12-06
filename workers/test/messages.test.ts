@@ -174,3 +174,36 @@ describe('the message sweeper', () => {
     await until(async () => (await row(old.message.id)).status === 'sent');
   });
 });
+
+describe('a dispute result (admin/19)', () => {
+  it('goes to the owner with the outcome and the team’s note', async () => {
+    const phone = `+92300${String(1_000_000 + ++n).slice(-7)}`;
+    const [owner] = await w.owner.insert(schema.users).values({ phone }).returning();
+    const carId = await w.car();
+    const [d] = await w.owner
+      .insert(schema.disputes)
+      .values({
+        carId,
+        userId: owner!.id,
+        message: 'This visit is not mine',
+        status: 'fixed',
+        resolutionNote: 'The garage typed the wrong plate; removed.',
+        resolvedAt: new Date(),
+      })
+      .returning();
+    const [message] = await w.owner
+      .insert(schema.messages)
+      .values({ kind: 'dispute_result', disputeId: d!.id, userId: owner!.id })
+      .returning();
+    expect(await send(message!.id)).toMatchObject({ status: 'sent', channel: 'whatsapp' });
+    const [delivered] = w.memory.whatsapp.to(phone);
+    expect(delivered!.whatsapp!.name).toBe('carfax_dispute_result');
+    const params = (
+      delivered!.whatsapp!.components[0] as { parameters: { text: string }[] }
+    ).parameters.map((p) => p.text);
+    expect(params.slice(2)).toEqual([
+      'We checked it and corrected the record.',
+      'The garage typed the wrong plate; removed.',
+    ]);
+  });
+});

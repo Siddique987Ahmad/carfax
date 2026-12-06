@@ -42,3 +42,6 @@ The mechanic records what work was done, the parts and the labour cost, quickly 
 
 ## Open questions
 - Should a mechanic be able to edit a job after saving, and for how long? Proposed: until it syncs, or for 24 hours; after that only the owner can, and the edit is recorded.
+
+## From web/04 (Dec 6, 2026)
+- Show the privacy notice on the job card with the shared key `notice.jobCard` from `@carfax/i18n`; the website's data notice quotes the same words (web/04).

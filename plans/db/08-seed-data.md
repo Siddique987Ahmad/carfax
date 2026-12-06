@@ -25,7 +25,7 @@ One command fills a local or staging database with realistic data, so developers
   - **Reminders count as "came back" only when the car returns after the reminder went out and within 30 days of the due date** (about a third), so the dashboard's success rate (admin/16) is meaningful. The first version counted earlier visits too and showed 100%.
   - **`pnpm db:reset:demo`** added, since `db:reset` always loads the dev data. `db:seed` refuses a database that already has data.
   - **Seeds run as the table owner** (`MIGRATION_DATABASE_URL`), so row-level security doesn't hide the rows they insert.
-  - **Photo files aren't uploaded yet.** Rows point at storage keys under `seed/`. Uploading sample images belongs with the photo viewer (admin/10), when there's a screen to check them on.
+  - **Photo files aren't uploaded yet.** Rows point at storage keys under `seed/`. Uploading sample images belongs with the photo viewer (admin/10), when there's a screen to check them on. **Done in admin/10:** `pnpm db:seed:photos` draws, uploads and processes one sample image per seeded photo row.
 
 ## Scope
 **In:**

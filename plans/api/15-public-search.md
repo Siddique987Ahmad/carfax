@@ -1,6 +1,6 @@
 # api/15 — Public search and free preview
 
-Status: planned · Phase: pilot (free reports) · Depends on: api/06, api/14
+Status: done (Dec 6, 2026) · Phase: pilot (free reports) · Depends on: api/06, api/14
 
 ## Goal
 A buyer types a plate or chassis number and learns, for free, whether we have a history for that car, enough to decide whether to buy the report.
@@ -31,15 +31,27 @@ A buyer types a plate or chassis number and learns, for free, whether we have a 
 4. Tests: unknown plate, known plate, plate with only flagged jobs (counts as not found), privacy test.
 
 ## Files and folders touched
-- `apps/api/src/modules/public/*`, `packages/db` (search_logs)
+- `apps/api/src/public/*` (`GET /v1/public/search`), `packages/db/src/schema/reports.ts` (`searches`, migration 0029), `packages/db/src/metrics.ts`, `packages/shared` (metric info, `RETENTION_DAYS.searchIpHash`), `workers/src/cleanup/*`, dev seed; tests `apps/api/test/public-search.test.ts`, `workers/test/cleanup.test.ts`, `packages/db/seed/seed.test.ts`
 
 ## Done when
-- [ ] A plate with approved jobs shows make, model, year and a record range
-- [ ] A plate with only flagged or excluded jobs shows "no records"
-- [ ] Every search appears in `search_logs` and the hit-rate number in admin/16 matches
+- [x] A plate with approved jobs shows make, model, year and a record range
+- [x] A plate with only flagged or excluded jobs shows "no records"
+- [x] Every search appears in `search_logs` and the hit-rate number in admin/16 matches
+
+### Decided while building (Dec 6, 2026)
+- **The table is db/11's `searches`, not `search_logs`:** one log, the name the db plan already used. Columns: `query_normalised`, `matched_by` (`plate`, `chassis` or null), `car_id`, `found`, `records_count`, `ip_hash`, `created_at`. System-only row security.
+- **No city:** we don't know where the searcher is, so the hit rate is country-wide only (null for each city). Storing the matched car's city would only describe the hits, not the misses.
+- **Matching:** the query is normalised (`identifierSearchKey`); it's a plate the car has *now* (a past plate may belong to another car), else a chassis number. Counted with `countReportRecords` and shown with `recordCountRange`, the report builder's own rules, across merged cars.
+- **Response:** `{ query, found, car: { make, model, year } | null, records: '1-2' | '3-5' | '6+' | null, latestRecordYear }`. A known car with nothing reportable looks exactly like an unknown plate ("No records yet"), so the preview doesn't reveal which cars we have. A test checks that no garage, city, date or customer appears.
+- **IP:** stored only as an HMAC (keyed with `OTP_SECRET`); the nightly cleanup (workers/08) clears it after 30 days (`RETENTION_DAYS.searchIpHash`). The rows themselves stay for the metric.
+- **Signed out is fine** (the open question): `@Public()`, with `@RateLimit('search')` (20 per IP per hour, Turnstile from the 6th).
+- **Hit rate:** the nightly metrics now write `report_search_hit_rate`: the share of searches in the last 30 days (Pakistan dates) that found a record. The dev seed adds 240 searches over 60 days, about 60% hits, and the seed test checks the metric against a hand count.
 
 ## Open questions
-- Show the preview to signed-out visitors, or require a phone sign-in first? Proposed: signed-out is fine, with Turnstile.
+- ~~Show the preview to signed-out visitors?~~ Yes, with Turnstile (decided Dec 6, 2026).
 
 ## From workers/06 (Dec 5, 2026)
 - Count with `countReportRecords(tx, carId)` from `@carfax/db` (the report builder's own rule, `REPORTABLE_JOB`, across merged cars) and show `recordCountRange(count)` from `@carfax/shared`.
+
+## From api/14 (Dec 6, 2026)
+- Put `@RateLimit('search')` on the search route: 20 per IP per hour, and from the 6th try a Turnstile token in `x-turnstile-token` (403 with `details.reason: 'human_check'` without one). The limits are in `apps/api/src/common/throttle/limits.ts`.

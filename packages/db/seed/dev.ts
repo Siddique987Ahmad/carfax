@@ -3,6 +3,10 @@ import { auditLogs } from '../src/schema/audit';
 import { carAliases, carRegistrations, cars } from '../src/schema/cars';
 import { customers, garageMembers, garages } from '../src/schema/garages';
 import { jobFlags, jobItems, jobPhotos, jobs, reminders } from '../src/schema/jobs';
+import { creditPeriod, previousPeriod } from '../src/dealers';
+import { dealerAccounts, dealerCreditLedger } from '../src/schema/dealers';
+import { disputes } from '../src/schema/disputes';
+import { searches } from '../src/schema/reports';
 import { userRoles, users } from '../src/schema/users';
 import {
   BODY_WORK_NOTES,
@@ -33,6 +37,10 @@ export interface SeedRows {
   jobFlags: Row<typeof jobFlags>[];
   reminders: Row<typeof reminders>[];
   auditLogs: Row<typeof auditLogs>[];
+  dealerAccounts: Row<typeof dealerAccounts>[];
+  dealerCreditLedger: Row<typeof dealerCreditLedger>[];
+  disputes: Row<typeof disputes>[];
+  searches: Row<typeof searches>[];
 }
 
 export const emptyRows = (): SeedRows => ({
@@ -50,6 +58,10 @@ export const emptyRows = (): SeedRows => ({
   jobFlags: [],
   reminders: [],
   auditLogs: [],
+  dealerAccounts: [],
+  dealerCreditLedger: [],
+  disputes: [],
+  searches: [],
 });
 
 /** Inserts all rows as the table owner, in one transaction, in batches. */
@@ -74,6 +86,10 @@ export async function insertRows(db: Db, rows: SeedRows): Promise<void> {
     await batches(jobFlags, rows.jobFlags);
     await batches(reminders, rows.reminders);
     await batches(auditLogs, rows.auditLogs);
+    await batches(dealerAccounts, rows.dealerAccounts);
+    await batches(dealerCreditLedger, rows.dealerCreditLedger);
+    await batches(disputes, rows.disputes);
+    await batches(searches, rows.searches);
   });
 }
 
@@ -450,6 +466,27 @@ export function buildDevSeed(
     flag(job.id!, 'NO_PHOTO', { graceHours: 24 });
   }
 
+  // A suspicious active garage for the risk list (admin/15): in the last 30 days, 40% of its jobs
+  // have no odometer photo (flagged), and most of the rest were photographed 8 km away.
+  const recentOf = (garageId: string) =>
+    rows.jobs.filter(
+      (j) => j.garageId === garageId && j.syncedAt! >= addDays(today, -30) && j.odometerKm !== null,
+    );
+  // The busiest active garage of the month, so the rates mean something.
+  const shady = working
+    .filter((g) => g.status === 'active')
+    .reduce((a, b) => (recentOf(b.id).length > recentOf(a.id).length ? b : a));
+  const recentShady = recentOf(shady.id);
+  recentShady.forEach((job, i) => {
+    if (i % 5 < 2) {
+      rows.jobPhotos = rows.jobPhotos.filter((p) => !(p.jobId === job.id && p.kind === 'odometer'));
+      if (job.status !== 'flagged') flag(job.id!, 'NO_PHOTO', { graceHours: 24 });
+    } else {
+      const photo = rows.jobPhotos.find((p) => p.jobId === job.id && p.kind === 'odometer');
+      if (photo && i % 5 < 4) photo.lat = Number((shady.lat + 0.072).toFixed(6));
+    }
+  });
+
   // Duplicate cars for the merge screen (admin/13): the same car added twice with a plate typo.
   let duplicatePairs = 0;
   for (const car of takeCars(2, 12, taken)) {
@@ -558,6 +595,143 @@ export function buildDevSeed(
       sentAt: past ? sentAt : null,
       returnedJobId: returned?.id ?? null,
     });
+  }
+
+  // Dealers on the monthly plan (admin/18): one active with last month's credits partly expired,
+  // one paused. Credits are a ledger; balances come from the dealer_balances view.
+  const thisMonth = creditPeriod(today);
+  const lastMonth = previousPeriod(thisMonth);
+  const [y, m] = lastMonth.split('-').map(Number) as [number, number];
+  const inLastMonth = (day: number) => new Date(Date.UTC(y, m - 1, day, 6));
+  for (const [i, d] of [
+    {
+      business: 'Lahore Auto Deals',
+      plan: 'Dealer 20',
+      credits: 20,
+      price: 15000,
+      status: 'active' as const,
+    },
+    {
+      business: 'Karachi Car Point',
+      plan: 'Dealer 50',
+      credits: 50,
+      price: 30000,
+      status: 'paused' as const,
+    },
+  ].entries()) {
+    const userId = rng.uuid();
+    const id = rng.uuid();
+    rows.users.push({ id: userId, phone: phone(), name: personName(rng) });
+    rows.userRoles.push({ userId, role: 'dealer' });
+    rows.dealerAccounts.push({
+      id,
+      userId,
+      businessName: d.business,
+      planName: d.plan,
+      monthlyCredits: d.credits,
+      pricePkr: d.price,
+      verifiedBadge: i === 0,
+      status: d.status,
+    });
+    const used = 6 + i * 10;
+    rows.dealerCreditLedger.push(
+      {
+        dealerAccountId: id,
+        change: d.credits,
+        reason: 'monthly',
+        period: lastMonth,
+        note: 'Plan credits',
+        createdAt: inLastMonth(1),
+      },
+      { dealerAccountId: id, change: -used, reason: 'use', createdAt: inLastMonth(15) },
+      {
+        dealerAccountId: id,
+        change: used - d.credits,
+        reason: 'expire',
+        period: lastMonth,
+        note: 'Unused at month end',
+        createdAt: inLastMonth(28),
+      },
+    );
+    if (d.status === 'active')
+      rows.dealerCreditLedger.push(
+        {
+          dealerAccountId: id,
+          change: d.credits,
+          reason: 'monthly',
+          period: thisMonth,
+          note: 'Plan credits',
+          createdAt: today,
+        },
+        {
+          dealerAccountId: id,
+          change: 5,
+          reason: 'grant',
+          createdBy: opsId,
+          note: 'Welcome credits',
+          createdAt: today,
+        },
+        { dealerAccountId: id, change: -3, reason: 'use', createdAt: today },
+      );
+  }
+
+  // Owner disputes (admin/19): two open (one about a visit, one about the car) and one rejected.
+  const approved = rows.jobs.filter((j) => j.status === 'approved');
+  for (const [i, text] of [
+    'I never took my car to this garage on this date.',
+    'The model is wrong: it is a Corolla Altis, not a GLi.',
+    'The reading on this visit is too high, it should be 45,000.',
+  ].entries()) {
+    const j = approved[((i + 1) * 97) % approved.length]!;
+    const userId = rng.uuid();
+    rows.users.push({ id: userId, phone: phone(), name: personName(rng) });
+    rows.userRoles.push({ userId, role: 'car_owner' });
+    rows.disputes.push({
+      carId: j.carId!,
+      jobId: i === 1 ? null : j.id!,
+      userId,
+      message: text,
+      createdAt: addDays(today, -(i + 1) * 2),
+      ...(i === 2
+        ? {
+            status: 'rejected' as const,
+            resolutionNote: 'The garage confirmed the reading from the odometer photo.',
+            resolvedBy: opsId,
+            resolvedAt: addDays(today, -1),
+          }
+        : {}),
+    });
+  }
+
+  // Public searches (api/15) over the last 60 days, for the dashboard's hit rate: about 60% are
+  // plates we have approved records for, the rest plates we've never seen.
+  const approvedByCar = new Map<string, number>();
+  for (const j of rows.jobs)
+    if (j.status === 'approved')
+      approvedByCar.set(j.carId!, (approvedByCar.get(j.carId!) ?? 0) + 1);
+  const plateOf = new Map(
+    rows.carRegistrations.filter((r) => !r.validTo).map((r) => [r.carId, r.regNo]),
+  );
+  const known = [...approvedByCar.keys()].filter((id) => plateOf.has(id));
+  for (let i = 0; i < 240; i++) {
+    const at = addDays(today, -rng.int(0, 59));
+    if (rng.chance(0.6)) {
+      const carId = rng.pick(known);
+      rows.searches.push({
+        queryNormalised: plateOf.get(carId)!,
+        matchedBy: 'plate',
+        carId,
+        found: true,
+        recordsCount: approvedByCar.get(carId)!,
+        createdAt: at,
+      });
+    } else {
+      rows.searches.push({
+        queryNormalised: `LE${rng.letters(1)}${rng.digits(4)}X`,
+        found: false,
+        createdAt: at,
+      });
+    }
   }
 
   return {

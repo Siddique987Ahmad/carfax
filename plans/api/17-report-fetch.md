@@ -1,6 +1,6 @@
 # api/17 — Report delivery
 
-Status: planned · Phase: pilot (free reports) · Depends on: api/16, workers: report build and PDF
+Status: done (Dec 6, 2026) · Phase: pilot (free reports) · Depends on: api/16, workers: report build and PDF
 
 ## Goal
 After a free or paid order, the buyer sees their report on the website and gets a PDF, and nobody else can open it without permission.
@@ -30,12 +30,23 @@ After a free or paid order, the buyer sees their report on the website and gets 
 5. Tests: another user's order is 404; an expired share link is refused; the schema has no personal fields.
 
 ## Files and folders touched
-- `apps/api/src/modules/reports/*`, `packages/shared/src/report-schema.ts`
+- `apps/api/src/reports/*` (`report.service.ts`, controllers in `orders.controller.ts`), `packages/shared/src/report-snapshot.fixture.ts` + `report-snapshot.test.ts`, `packages/db/src/schema/reports.ts` (migration 0030), `apps/api/src/config.ts` (`S3_BUCKET_REPORTS`), `apps/api/src/storage/storage.module.ts`, `apps/api/src/common/throttle/limits.ts`, `apps/api/test/report-fetch.test.ts`
 
 ## Done when
-- [ ] The buyer sees status change from building to ready and can download the PDF
-- [ ] A share link works without login for 30 days and then stops
-- [ ] The report response contains no customer or owner personal data
+- [x] The buyer sees status change from building to ready and can download the PDF
+- [x] A share link works without login for 30 days and then stops
+- [x] The report response contains no customer or owner personal data
+
+### Decided while building (Dec 6, 2026)
+- **The report schema already existed** as `ReportSnapshotSchema` (`packages/shared/src/report-snapshot.ts`, workers/06); no second schema. It is strict, so the API parses every snapshot before sending it and an unknown field fails rather than leaks. `SAMPLE_REPORT_SNAPSHOT` is the shared fixture; a schema test checks no key looks personal (name, phone, owner, customer, photo...).
+- **Statuses:** `awaiting_payment` (paid order, not paid), `building`, `ready` (report set), `cancelled` (refunded or cancelled). PDF state is separate: `pdf: { status: making | ready | failed, url }`, the URL signed for 5 minutes. No `failed` report status: the snapshot is still shown when only the PDF failed.
+- **Share links:** `POST /v1/reports/:orderId/share` (only once built) returns `{ token, url: PUBLIC_WEB_URL/s/<token>, expiresAt }`. One link per order, stored as a SHA-256 in `report_orders.share_token_hash` with `share_expires_at`; a new link replaces the old. `GET /v1/public/reports/:shareToken` is 404 when expired, unknown, or not built; limited by `sharedReport` (60/h per IP).
+- **Someone else's order is 404**, not 403, on every route.
+- **`POST /v1/reports/:orderId/send`** (202) inserts a `report` message for the order's phone and queues it; 409 until the PDF exists. Limited by `reportSend` (5/h per account).
+- The limits note ("only what partner workshops recorded...") comes back as `limits` on every report response.
 
 ## Open questions
 - None
+
+## From api/16 (Dec 6, 2026)
+- Orders come from `POST /v1/reports/orders` (`apps/api/src/reports/`). `GET /v1/reports/orders` already lists the buyer's orders with `built` and `pdfReady`; add the report fetch to the same module.

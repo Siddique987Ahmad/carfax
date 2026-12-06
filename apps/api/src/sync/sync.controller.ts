@@ -1,3 +1,4 @@
+import { RateLimit } from '../common/throttle/rate-limit.guard';
 import { SYNC_REJECT_CODES, SYNC_WARNING_CODES, SyncPushSchema } from '@carfax/shared';
 import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -100,6 +101,7 @@ export class SyncController {
    */
   @Post('push')
   @HttpCode(200)
+  @RateLimit('sync')
   @GaragePermission('jobs.create')
   @ApiOkResponse({ type: PushResultDto })
   push(

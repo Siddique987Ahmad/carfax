@@ -1,5 +1,11 @@
 /** What a platform message is for (workers/04): stored in `messages.kind`. */
-export const MESSAGE_KINDS = ['login_code', 'bill', 'reminder', 'report'] as const;
+export const MESSAGE_KINDS = [
+  'login_code',
+  'bill',
+  'reminder',
+  'report',
+  'dispute_result',
+] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
 /** How a message goes out: WhatsApp first, SMS as the fallback. */

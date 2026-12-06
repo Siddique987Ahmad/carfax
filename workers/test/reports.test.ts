@@ -159,6 +159,25 @@ describe('what a report shows', () => {
     expect(report.services.find((s) => s.bodyWork)!.date).toBe('2024-06-01');
   });
 
+  it('marks a job "under review" while its owner dispute is open (admin/19)', async () => {
+    const carId = await w.car();
+    const disputed = await visit(carId, '2025-01-01', 10_000, ['oil_change']);
+    await visit(carId, '2025-06-01', 15_000, ['oil_change']);
+    const [d] = await w.owner
+      .insert(schema.disputes)
+      .values({ carId, jobId: disputed, userId: w.userId, message: 'Never went to this garage' })
+      .returning();
+    let report = await build(carId);
+    expect(report.services.map((s) => s.underReview)).toEqual([true, false]);
+    expect(report.summary.underReview).toBe(1);
+    await w.owner
+      .update(schema.disputes)
+      .set({ status: 'rejected', resolutionNote: 'Garage has the bill', resolvedAt: new Date() })
+      .where(eq(schema.disputes.id, d!.id));
+    report = await build(carId);
+    expect(report.summary.underReview).toBe(0);
+  });
+
   it("shows the garage's name only if it chose to; the chassis number only by its last 4", async () => {
     const carId = await w.car();
     const chassisNo = `NZE161${String(Date.now()).slice(-7)}`;

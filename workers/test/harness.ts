@@ -1,3 +1,5 @@
+import { createPaymentProviders, paymentsEnv } from '@carfax/payments';
+import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { schema } from '@carfax/db';
@@ -81,6 +83,9 @@ export async function startWorkerTest() {
     publicWebUrl: 'https://carfax.test',
     cleanupEnabled: false,
     queues,
+    payments: createPaymentProviders(z.object(paymentsEnv).parse({ PAYMENTS_PROVIDER: 'fake' }), {
+      webUrl: 'https://carfax.test',
+    }),
     logger: createLogger('warn'),
     keyPrefix,
   };

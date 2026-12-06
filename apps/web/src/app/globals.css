@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+@import '@carfax/tailwind-config/theme.css';
+
+/* The report (sample report, web/09) is drawn by @carfax/report-template: include its classes. */
+@source '../../../../packages/report-template/src';
+
+/* The website's base (web/01): light, readable on cheap phones in sunlight. */
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/*
+ * Urdu (web/02): `font-urdu` is Nastaliq. --font-nastaliq is set (by next/font) only on /ur pages,
+ * so English pages never reference the font file and browsers don't download it.
+ */
+@theme inline {
+  --font-urdu: var(--font-nastaliq), serif;
+}
+
+/* Nastaliq's tall letters clip at tight line heights: Urdu headings get more room. */
+html[lang='ur'] :is(h1, h2, h3) {
+  line-height: 1.9;
+}

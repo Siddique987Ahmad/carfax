@@ -27,7 +27,7 @@ After payment, the worker builds a car's history report from trustworthy records
 - **Which jobs:** `REPORTABLE_JOB` in `@carfax/db` (approved and not `excluded_from_reports`), across the car and every car merged into it (`reportCarIds`, following `merged_into_id` both ways), so a report ordered for a merged duplicate shows the merged history. `countReportRecords` uses the same rule for the free preview (api/15, web/07), with `recordCountRange` in shared for its 0 / 1-2 / 3-5 / 6+ range.
 - **Read from `cars`, `car_registrations`, `jobs`, `job_items` (work types only) and the garage's city and name.** Never customers, photos, prices, notes, item descriptions or part names (free text can hold names).
 - **Garage name:** new `garages.show_name_in_reports` (off by default). The garage-facing switch comes with garage-app/14 settings.
-- **Disputes don't exist yet** (db/12): `underReview` is always false until admin/19 sets it from open disputes.
+- **Disputes don't exist yet** (db/12): `underReview` is always false until admin/19 sets it from open disputes. *(Done with admin/19, Dec 6, 2026: true for a job with an open dispute.)*
 - **When it builds:** `reports` / `build { orderId }` for a `paid` order, or a free one (`pending`, price 0). It builds once, under a row lock; a built order is never rebuilt (`already_built`), so a correction means a new order. `report-sweep` every minute builds orders ready for 30 seconds without a report, which is also how orders get built until api/16 queues the job itself. The order's status isn't changed here: workers/07 marks it `delivered` with the PDF.
 
 ## Scope
@@ -56,3 +56,6 @@ After payment, the worker builds a car's history report from trustworthy records
 
 ## Open questions
 - Should a buyer get a free refresh if new records are added within, say, 30 days? Proposed: decide after launch.
+
+## From api/20 (Dec 6, 2026)
+- `buildReportSnapshot` moved to `packages/db/src/report-snapshot.ts` (the API builds owners' records with it); `workers/src/reports/build.ts` re-exports it. It takes `{ until }` to stop at a date.

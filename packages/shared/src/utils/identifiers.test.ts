@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detectVehicleNumberKind,
   normaliseChassisNo,
+  normaliseVehicleNumber,
   normalisePakistanMobile,
+  identifierSearchKey,
   normaliseRegNo,
   redactPhoneNumbers,
   PAKISTAN_MOBILE_PATTERN,
@@ -93,5 +96,41 @@ describe('redactPhoneNumbers', () => {
     ['id 52f60290-6b19-45b0-a43c-e9c8d6fc2df2'],
   ])('leaves other numbers alone: %s', (input) => {
     expect(redactPhoneNumbers(input)).toBe(input);
+  });
+});
+
+describe('identifierSearchKey', () => {
+  it('cleans a partial plate or chassis the same way, without requiring a full one', () => {
+    expect(identifierSearchKey('lea-12')).toBe('LEA12');
+    expect(identifierSearchKey(' nze161 ')).toBe('NZE161');
+    expect(identifierSearchKey('لیا ۱۲')).toBe('12');
+    for (const spelling of ['LEA-1234', 'lea 1234', 'Lea.1234', 'LEA–۱۲۳۴'])
+      expect(identifierSearchKey(spelling)).toBe(normaliseRegNo('LEA1234'));
+  });
+});
+
+describe('normaliseVehicleNumber (web/06)', () => {
+  it.each(['LEA-1234', 'lea 1234', 'LEA1234', 'LEA–۱۲۳۴'])('%s is the plate LEA1234', (input) => {
+    expect(normaliseVehicleNumber(input)).toEqual({ kind: 'plate', key: 'LEA1234' });
+  });
+
+  it.each([
+    ['NZE161-0123456', 'NZE1610123456'],
+    ['JTDBR32E520012345', 'JTDBR32E520012345'],
+    ['zre142 1234567', 'ZRE1421234567'],
+  ])('%s is a chassis number', (input, key) => {
+    expect(detectVehicleNumberKind(input)).toBe('chassis');
+    expect(normaliseVehicleNumber(input)).toEqual({ kind: 'chassis', key });
+  });
+
+  it.each(['LEA-12-1234', 'ICT AB 123', 'LE 1234', 'ABC 123'])('%s is a plate', (input) => {
+    expect(detectVehicleNumberKind(input)).toBe('plate');
+  });
+
+  it('follows the switch when the guess is wrong, and refuses nonsense', () => {
+    expect(normaliseVehicleNumber('ABC123', 'chassis')).toEqual({ kind: 'chassis', key: 'ABC123' });
+    expect(normaliseVehicleNumber('hello')).toBeNull();
+    expect(normaliseVehicleNumber('1234')).toBeNull();
+    expect(normaliseVehicleNumber('ABCDEF', 'chassis')).toBeNull();
   });
 });

@@ -1,0 +1,1 @@
+CREATE INDEX "jobs_garage_date" ON "jobs" USING btree ("garage_id","service_date");

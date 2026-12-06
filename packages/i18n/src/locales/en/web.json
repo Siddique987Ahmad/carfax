@@ -1,0 +1,201 @@
+{
+  "siteName": "Car history",
+  "description": "Service and mileage history from partner workshops, before you buy a used car.",
+  "footer": "Records come from partner workshops only.",
+  "switchTo": "اردو",
+  "switchToLabel": "Read this page in Urdu",
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the home page"
+  },
+  "meta": {
+    "homeTitle": "Check a used car's history before you buy",
+    "homeDescription": "Mileage and service history from partner workshops in Pakistan. Spot rolled-back odometers and hidden accident repairs before you pay.",
+    "sampleTitle": "Sample car history report",
+    "sampleDescription": "See what a car history report shows: odometer readings, mileage warnings, body work and every service from partner workshops.",
+    "searchTitle": "Search"
+  },
+  "hero": {
+    "title": "Is the mileage real? Was it in an accident?",
+    "lead": "See a used car's service and odometer history from partner workshops before you pay for it.",
+    "searchLabel": "Plate or chassis number",
+    "searchPlaceholder": "LEA-1234",
+    "searchButton": "Check history",
+    "searchHint": "Free to check whether we have records. No sign-up needed.",
+    "sampleLink": "See a sample report"
+  },
+  "fears": {
+    "title": "The two things sellers don't tell you",
+    "mileageTitle": "Rolled-back odometers",
+    "mileageText": "A car showing 60,000 km may have done 120,000. Every workshop visit records the reading, so a lower number later stands out.",
+    "accidentTitle": "Hidden accident repairs",
+    "accidentText": "Fresh paint hides a lot. Denting and painting jobs are on the record with their date and city."
+  },
+  "whatsIn": {
+    "title": "What's in a report",
+    "mileage": "Every odometer reading, in date order",
+    "rollbacks": "Warnings when a reading is lower than an earlier one",
+    "bodyWork": "Denting and painting records",
+    "services": "Service and repair visits: date, work done and city",
+    "privacy": "Never the owner's name or phone number"
+  },
+  "steps": {
+    "title": "How it works",
+    "search": "Type the plate or chassis number.",
+    "preview": "See for free how many records we have.",
+    "report": "Open the full report on your phone and as a PDF."
+  },
+  "coverage": {
+    "title": "Where we have records",
+    "text": "Records come from partner workshops that log every job in our app. We're starting in:",
+    "note": "If a car was always serviced elsewhere, we may have no records for it. That doesn't mean anything bad, only that its workshops aren't partners yet."
+  },
+  "audiences": {
+    "garagesTitle": "For workshops",
+    "garagesText": "A free app to record jobs, send bills on WhatsApp and remind customers when their next service is due.",
+    "dealersTitle": "For dealers",
+    "dealersText": "Show buyers a verified history for the cars you sell, with monthly report credits.",
+    "garagesLink": "Join as a workshop"
+  },
+  "faq": {
+    "title": "Questions",
+    "q1": "Where does the history come from?",
+    "a1": "From partner workshops. Their mechanics record each job, with a photo of the odometer, in our app when the car is serviced.",
+    "q2": "Does no records mean the car is clean?",
+    "a2": "No. It means no partner workshop has serviced it yet. Always have a car inspected before you buy.",
+    "q3": "Do you show the owner's details?",
+    "a3": "Never. Reports describe the car, not the people who owned it.",
+    "q4": "How much does a report cost?",
+    "a4": "Reports are free while we build coverage in each city.",
+    "q5": "I own the car and a record is wrong. What can I do?",
+    "a5": "Claim your car with your phone number and report the record. Our team checks it and corrects it."
+  },
+  "search": {
+    "title": "Check a car",
+    "text": "Type the number plate or the chassis number.",
+    "kindLabel": "This is a",
+    "plate": "Number plate",
+    "chassis": "Chassis number",
+    "invalidPlate": "That doesn't look like a number plate. A plate has letters and digits, like LEA-1234.",
+    "invalidChassis": "That doesn't look like a chassis number. It has at least 6 letters and digits, like NZE161-0123456.",
+    "searchShort": "Search",
+    "examples": "For example LEA-1234, or a chassis number like NZE161-0123456."
+  },
+  "sample": {
+    "banner": "This is a sample report for a fictional car.",
+    "cta": "Check a real car"
+  },
+  "cities": {
+    "Lahore": "Lahore",
+    "Karachi": "Karachi",
+    "Islamabad": "Islamabad",
+    "Rawalpindi": "Rawalpindi",
+    "Faisalabad": "Faisalabad",
+    "Multan": "Multan",
+    "Gujranwala": "Gujranwala",
+    "Peshawar": "Peshawar",
+    "Quetta": "Quetta",
+    "Sialkot": "Sialkot",
+    "Hyderabad": "Hyderabad",
+    "Sargodha": "Sargodha",
+    "Bahawalpur": "Bahawalpur",
+    "Gujrat": "Gujrat",
+    "Sheikhupura": "Sheikhupura"
+  },
+  "legal": {
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "dataNotice": "How our data works",
+    "draft": "Draft: this text hasn't been reviewed by a lawyer yet and may change.",
+    "englishOnly": "This page is in English only until its Urdu translation has been reviewed.",
+    "reviewedOn": "Reviewed {date}",
+    "notReviewed": "Not yet reviewed"
+  },
+  "disclaimer": {
+    "short": "Shows only what partner workshops recorded. No record isn't proof that a car had no accident or repair.",
+    "link": "How our data works"
+  },
+  "garages": {
+    "meta": {
+      "title": "Free app for workshops",
+      "description": "Bring customers back with service reminders and send a professional bill on WhatsApp. Free for partner workshops."
+    },
+    "heading": "More repeat customers, for free",
+    "intro": "Our free app reminds your customers when their next service is due, so they come back to you. Bills go out on WhatsApp with your garage's name.",
+    "benefit1Title": "Customers come back",
+    "benefit1Text": "The app sends each customer a reminder when their next oil change or service is due.",
+    "benefit2Title": "A proper bill on WhatsApp",
+    "benefit2Text": "A clear bill with your garage's name, sent in one tap. No paper, no lost receipts.",
+    "benefit3Title": "Free, always",
+    "benefit3Text": "No fees for workshops. Our team installs the app and shows your mechanics how to use it.",
+    "formTitle": "Join in one minute",
+    "formIntro": "Fill this in and we'll send a code to your phone to confirm it's you.",
+    "ownerName": "Your name",
+    "phone": "Mobile number",
+    "phoneHint": "0300 1234567",
+    "garageName": "Garage name",
+    "city": "City",
+    "cityChoose": "Choose your city",
+    "area": "Area or market",
+    "areaHint": "For example Montgomery Road",
+    "specialties": "What work do you do?",
+    "specialtiesHint": "Choose all that apply",
+    "sendCode": "Send code",
+    "codeTitle": "Enter the code",
+    "codeSent": "We sent a 6-digit code to {phone} on WhatsApp or SMS.",
+    "code": "Code",
+    "confirm": "Confirm and apply",
+    "changeNumber": "Change the number",
+    "sending": "Please wait…",
+    "thanksTitle": "Thank you! Your application is in.",
+    "thanksText": "Our team will call you within 2 working days to set up the app at your garage.",
+    "playStore": "Get the garage app on Google Play",
+    "errors": {
+      "invalid": "Please check the highlighted fields.",
+      "alreadyApplied": "This number has already applied. Our team will call you.",
+      "wrongCode": "That code is wrong or has expired. Try again or ask for a new one.",
+      "tooMany": "Too many tries. Please wait a few minutes and try again.",
+      "network": "Can't reach the server. Check your connection and try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "specialty": {
+      "general": "General repairs",
+      "engine": "Engine",
+      "electrical": "Electrical",
+      "ac": "AC",
+      "body_paint": "Denting and paint",
+      "tyres": "Tyres and alignment",
+      "oil_change": "Oil change"
+    }
+  },
+  "check": {
+    "title": "Results for {number}",
+    "plate": "Number plate",
+    "chassis": "Chassis number",
+    "another": "Check another car",
+    "reportSoonTitle": "Full reports open soon",
+    "reportSoonText": "We're finishing sign-in and payment. Until then, see what a report looks like."
+  },
+  "preview": {
+    "loading": "Checking our records…",
+    "found": "We have service records for this car",
+    "records": "Records: {range}",
+    "range": {
+      "1-2": "1 to 2",
+      "3-5": "3 to 5",
+      "6+": "6 or more"
+    },
+    "unknownCar": "Make and model not recorded",
+    "open": "Open the full report",
+    "openNote": "The report shows each visit: date, odometer reading, work done and photos.",
+    "none": "No records yet",
+    "noneText": "No partner workshop has serviced this car yet. That doesn't mean the car is clean: it means we don't know. Have it inspected before you buy.",
+    "noneCities": "Partner workshops are in:",
+    "askMechanic": "Ask your mechanic to join, so the next buyer can see this car's history.",
+    "askMechanicLink": "Workshops join here",
+    "humanCheck": "Please confirm you're not a robot to keep searching.",
+    "tooMany": "You've searched a lot in the last hour. Please try again in {minutes} minutes.",
+    "failed": "We couldn't check right now. Check your connection and try again.",
+    "retry": "Try again"
+  }
+}

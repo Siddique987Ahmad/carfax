@@ -51,3 +51,13 @@ The buyer sees the car's full recorded history in a page that's quick to read on
 
 ## From workers/07 (Dec 5, 2026)
 - Render `<ReportDocument snapshot locale verification>` from `@carfax/report-template` with the order's `report_snapshot`, so the page and the PDF are the same. Its CSS is `REPORT_CSS` (generated), or the site's own Tailwind build, which sees the same classes.
+
+## From api/17 (Dec 6, 2026)
+- `GET /v1/reports/:orderId` returns `{ status, pdf: { status, url }, report, verifyCode, limits }`. Poll while `status` is `building`; `report` follows `ReportSnapshotSchema` and `SAMPLE_REPORT_SNAPSHOT` (`@carfax/shared`) is a fixture for building the page. Show `limits` on the page.
+- Shared links are `PUBLIC_WEB_URL/s/<token>`; the page loads `GET /v1/public/reports/:token` (404 when expired).
+
+## From web/03 (Dec 6, 2026)
+- Render the report with `ReportDocument` from `@carfax/report-template/document` (not the package root, which imports `react-dom/server`), as the sample report page does (`apps/web/src/app/[locale]/sample-report/page.tsx`).
+
+## From web/04 (Dec 6, 2026)
+- Put `<CoverageDisclaimer locale={locale} />` on the report page, as on the sample report.

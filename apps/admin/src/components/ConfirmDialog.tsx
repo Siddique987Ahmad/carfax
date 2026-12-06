@@ -17,6 +17,8 @@ export interface ConfirmDialogProps {
   trigger: ReactNode;
   title: string;
   description?: ReactNode;
+  /** Extra fields shown above the reason, e.g. a role picker. */
+  body?: ReactNode;
   confirmLabel?: string;
   /** Red confirm button, for things like suspending a garage or rejecting a job. */
   destructive?: boolean;
@@ -68,6 +70,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <DialogTitle>{props.title}</DialogTitle>
           {props.description && <DialogDescription>{props.description}</DialogDescription>}
         </DialogHeader>
+        {props.body}
         {props.requireReason && (
           <div className="grid gap-2">
             <Label htmlFor={reasonId}>{props.requireReason.label ?? 'Reason'}</Label>

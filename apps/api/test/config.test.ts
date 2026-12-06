@@ -53,6 +53,23 @@ describe('config', () => {
     ).toThrow(/SMS_SUCCESS_PATTERN/);
   });
 
+  it('production needs the Turnstile secret for the human check (api/14)', () => {
+    const prod = {
+      NODE_ENV: 'production',
+      MESSAGING_PROVIDER: 'live',
+      SMS_URL: 'https://sms.example.pk/send?to={to}',
+      PAYMENTS_PROVIDER: 'live',
+    };
+    expect(() => load(prod)).toThrow(/TURNSTILE_SECRET_KEY/);
+    expect(load({ ...prod, TURNSTILE_SECRET_KEY: 'secret' }).TURNSTILE_SECRET_KEY).toBe('secret');
+  });
+
+  it('production must take real payments (api/18)', () => {
+    expect(() => load({ NODE_ENV: 'production', PAYMENTS_PROVIDER: 'fake' })).toThrow(
+      /PAYMENTS_PROVIDER/,
+    );
+  });
+
   it('refuses short secrets', () => {
     expect(() => load({ JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
   });

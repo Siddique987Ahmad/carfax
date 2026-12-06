@@ -5,6 +5,7 @@ import {
   billMessage,
   reminderMessage,
   reportReadyMessage,
+  disputeResultMessage,
   type Messenger,
   MessagingError,
   type OutgoingMessage,
@@ -163,6 +164,39 @@ async function buildReportReady(
   );
 }
 
+/** The result of an owner's dispute (admin/19), to the owner's phone. */
+async function buildDisputeResult(db: Db, message: Message): Promise<OutgoingMessage | string> {
+  if (!message.disputeId) return 'dispute_not_found';
+  const [row] = (
+    await withSystem(db, (tx) =>
+      tx.execute(sql`
+        select d.status, d.resolution_note, u.phone, c.make, c.model,
+          (select reg_no from car_registrations r where r.car_id = c.id
+            order by r.valid_to desc nulls first limit 1) as reg_no
+        from disputes d join users u on u.id = d.user_id join cars c on c.id = d.car_id
+        where d.id = ${message.disputeId}`),
+    )
+  ).rows as {
+    status: string;
+    resolution_note: string | null;
+    phone: string;
+    make: string | null;
+    model: string | null;
+    reg_no: string | null;
+  }[];
+  if (!row || row.status === 'open') return 'dispute_not_found';
+  return disputeResultMessage(
+    row.phone,
+    {
+      car: [row.make, row.model].filter(Boolean).join(' ') || '—',
+      plate: row.reg_no ?? '—',
+      fixed: row.status === 'fixed',
+      note: row.resolution_note ?? '',
+    },
+    message.locale as Locale,
+  );
+}
+
 /**
  * Sends one queued message from the `messages` table (the outbox, workers/04): WhatsApp first,
  * then SMS; an SMS fallback (a row with `fallback_for_id`) goes by SMS only. Safe to run twice:
@@ -206,7 +240,9 @@ export async function sendQueuedMessage(
         ? await buildReminder(db, message)
         : message.kind === 'report'
           ? await buildReportReady(db, message, opts.publicWebUrl)
-          : 'unsupported_kind';
+          : message.kind === 'dispute_result'
+            ? await buildDisputeResult(db, message)
+            : 'unsupported_kind';
   if (typeof outgoing === 'string') return fail(outgoing);
 
   let outcome;
@@ -236,6 +272,8 @@ export async function sendQueuedMessage(
           requestedBy: message.requestedBy,
           reminderId: message.reminderId,
           reportOrderId: message.reportOrderId,
+          disputeId: message.disputeId,
+          userId: message.userId,
           locale: message.locale,
           statusAt: new Date(),
         })

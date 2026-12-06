@@ -15,7 +15,7 @@ describe('GET /v1/health', () => {
     expect(res.body).toEqual({ status: 'ok', checks: { database: 'up', redis: 'up' } });
   });
 
-  it('lets the local admin app call it from the browser (CORS), and no other site', async () => {
+  it('lets the local admin app and website call it from the browser (CORS), and no other site', async () => {
     const pre = await t.http
       .options('/v1/health')
       .set('Origin', 'http://localhost:5173')
@@ -24,6 +24,8 @@ describe('GET /v1/health', () => {
     expect(pre.status).toBe(204);
     expect(pre.headers['access-control-allow-origin']).toBe('http://localhost:5173');
     expect(pre.headers['access-control-allow-headers']).toMatch(/authorization/i);
+    const web = await t.http.get('/v1/health').set('Origin', 'http://localhost:3001');
+    expect(web.headers['access-control-allow-origin']).toBe('http://localhost:3001');
     const other = await t.http.get('/v1/health').set('Origin', 'https://evil.example');
     expect(other.headers['access-control-allow-origin']).toBeUndefined();
   });

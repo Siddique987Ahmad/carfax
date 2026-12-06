@@ -1,3 +1,4 @@
+import { createPaymentProviders } from '@carfax/payments';
 import { createDb } from '@carfax/db';
 import { createMessaging } from '@carfax/messaging';
 import { bullPrefix, QueueClient, queueConnection } from '@carfax/queue';
@@ -56,6 +57,7 @@ async function main() {
       publicWebUrl: config.PUBLIC_WEB_URL,
       cleanupEnabled: config.CLEANUP_ENABLED,
       queues,
+      payments: createPaymentProviders(config, { webUrl: config.PUBLIC_WEB_URL }),
       logger,
       keyPrefix: config.REDIS_KEY_PREFIX,
     },

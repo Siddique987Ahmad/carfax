@@ -16,8 +16,14 @@ afterAll(async () => {
   await t?.close();
 });
 
+// Each request from its own address: this file tests the per-phone rules, not the per-IP limit
+// (rate-limits.test.ts does).
+let ip = 0;
 const request = (phone: string, audience = 'garage') =>
-  t.http.post('/v1/auth/otp/request').send({ phone, audience });
+  t.http
+    .post('/v1/auth/otp/request')
+    .set('x-forwarded-for', `10.9.${Math.floor(++ip / 250)}.${(ip % 250) + 1}`)
+    .send({ phone, audience });
 const verify = (phone: string, code: string | undefined, audience = 'garage') =>
   t.http.post('/v1/auth/otp/verify').send({ phone, audience, code });
 const wrong = (code: string) => (code === '000000' ? '111111' : '000000');

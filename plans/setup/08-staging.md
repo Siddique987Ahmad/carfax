@@ -49,3 +49,6 @@ Every merge to `main` deploys automatically to a staging copy of the whole syste
 
 ## Open questions
 - Which host? Decide in week 1 so setup/02 and this item can use it. Record the choice in `infra/hosting.md`.
+
+## From web/01 (Dec 6, 2026)
+- The website's Vercel steps (project, environments, `staging.<domain>.pk` on `main`) are in `infra/web-deploy.md`.

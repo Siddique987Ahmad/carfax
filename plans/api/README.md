@@ -29,19 +29,19 @@ What the garage app needs for the pilot: sign-in, garages, cars, photos, sync, b
 ## During the pilot
 | # | Plan | Status |
 |---|---|---|
-| 14 | [Rate limits and abuse protection](14-rate-limits-abuse.md) | planned |
-| 15 | [Public search and free preview](15-public-search.md) | planned |
-| 16 | [Report orders and the free-until-coverage switch](16-report-orders.md) | planned |
-| 17 | [Report delivery](17-report-fetch.md) | planned |
+| 14 | [Rate limits and abuse protection](14-rate-limits-abuse.md) | done (Dec 6, 2026) |
+| 15 | [Public search and free preview](15-public-search.md) | done (Dec 6, 2026) |
+| 16 | [Report orders and the free-until-coverage switch](16-report-orders.md) | done (Dec 6, 2026) |
+| 17 | [Report delivery](17-report-fetch.md) | done (Dec 6, 2026) |
 
 ## Reports launch
 Reports stay free in every city until its coverage gate is met (product doc, Gate 3). Payment code is built and tested in sandbox, and a per-city switch turns charging on (api/16).
 
 | # | Plan | Status |
 |---|---|---|
-| 18 | [Payments: JazzCash, Easypaisa and card](18-payments.md) | planned |
-| 19 | [Dealer credits](19-dealer-credits.md) | planned |
-| 20 | [Owner claim and disputes](20-owner-claim-disputes.md) | planned |
+| 18 | [Payments: JazzCash, Easypaisa and card](18-payments.md) | done (Dec 6, 2026) |
+| 19 | [Dealer credits](19-dealer-credits.md) | done (Dec 6, 2026) |
+| 20 | [Owner claim and disputes](20-owner-claim-disputes.md) | done (Dec 6, 2026) |
 
 ## Database changes these plans add
 Not in the tech doc's schema yet; fold them into the db/ plans when those are written.

@@ -1,11 +1,13 @@
 import { ORDER_STATUSES, type ReportSnapshot } from '@carfax/shared';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
   jsonb,
   pgEnum,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
@@ -51,6 +53,12 @@ export const reportOrders = pgTable(
     verifyCode: text().unique('report_orders_verify_code_unique'),
     /** Why the PDF couldn't be made after every retry (workers/07); ops sees it (admin/17). */
     pdfError: text(),
+    /**
+     * The buyer's share link (api/17): a SHA-256 of the random token in the link, so a database
+     * leak doesn't leak working links. Making a new link replaces the old one.
+     */
+    shareTokenHash: text().unique('report_orders_share_token_hash_unique'),
+    shareExpiresAt: timestamp({ withTimezone: true }),
     refundedAt: timestamp({ withTimezone: true }),
     refundRef: text(),
     refundReason: text(),
@@ -63,6 +71,10 @@ export const reportOrders = pgTable(
     check(
       'report_orders_built_together',
       sql`(${t.reportSnapshot} IS NULL) = (${t.builtAt} IS NULL)`,
+    ),
+    check(
+      'report_orders_share_together',
+      sql`(${t.shareTokenHash} IS NULL) = (${t.shareExpiresAt} IS NULL)`,
     ),
     check('report_orders_locale', sql`${t.locale} IN ('en', 'ur')`),
     check('report_orders_verify_code_format', sql`${t.verifyCode} ~ '^[0-9A-Z]{8}$'`),
@@ -77,5 +89,37 @@ export const reportOrders = pgTable(
     index('report_orders_no_pdf')
       .on(t.builtAt)
       .where(sql`${t.builtAt} IS NOT NULL AND ${t.pdfKey} IS NULL AND ${t.pdfError} IS NULL`),
+  ],
+);
+
+/**
+ * One row per public search (db/11, api/15), for the product doc's gate metric "searches that find
+ * a history" (admin/16). The query is stored normalised; the caller's IP only as a keyed hash,
+ * removed after 30 days (workers/08). No phone, no account.
+ */
+export const searches = pgTable(
+  'searches',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** The plate or chassis number as searched, normalised (identifierSearchKey). */
+    queryNormalised: text().notNull(),
+    /** What it matched as: a current plate, a chassis number, or neither. */
+    matchedBy: text(),
+    carId: uuid().references(() => cars.id),
+    /** At least one record a report would show (REPORTABLE_JOB). */
+    found: boolean().notNull(),
+    recordsCount: integer().notNull().default(0),
+    ipHash: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('searches_matched_by', sql`${t.matchedBy} IN ('plate', 'chassis')`),
+    check('searches_found_has_records', sql`${t.found} = (${t.recordsCount} > 0)`),
+    index().on(t.createdAt),
+    pgPolicy('searches_system_only', {
+      for: 'all',
+      using: sql`current_setting('app.scope', true) = 'system'`,
+      withCheck: sql`current_setting('app.scope', true) = 'system'`,
+    }),
   ],
 );

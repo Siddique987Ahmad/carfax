@@ -8,10 +8,13 @@
     "start": "node --enable-source-maps dist/main.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:photos": "node --enable-source-maps dist/seed-photos.js",
+    "metrics:backfill": "node --enable-source-maps dist/metrics-backfill.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1169.0",
+    "@carfax/payments": "workspace:*",
     "bullmq": "6.7.6",
     "drizzle-orm": "0.45.4",
     "exif-reader": "2.0.3",

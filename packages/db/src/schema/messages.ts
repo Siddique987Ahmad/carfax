@@ -18,6 +18,7 @@ import { createdAt, updatedAt } from './columns';
 import { customers, garages } from './garages';
 import { billSends, jobs, reminders } from './jobs';
 import { reportOrders } from './reports';
+import { disputes } from './disputes';
 import { garageScope } from './rls';
 import { users } from './users';
 
@@ -41,7 +42,7 @@ export const messages = pgTable(
   'messages',
   {
     id: uuid().primaryKey().defaultRandom(),
-    /** 'login_code', 'bill', 'reminder', 'report' (MESSAGE_KINDS in @carfax/shared). */
+    /** 'login_code', 'bill', 'reminder', 'report', 'dispute_result' (MESSAGE_KINDS in @carfax/shared). */
     kind: text().notNull(),
     status: messageStatus().notNull().default('queued'),
     /** 'whatsapp' or 'sms': the channel it went out on (or the last one tried, if it failed). */
@@ -65,6 +66,8 @@ export const messages = pgTable(
     reminderId: uuid().references(() => reminders.id),
     /** The report order whose link this message sends (workers/07). */
     reportOrderId: uuid().references(() => reportOrders.id),
+    /** The owner dispute whose result this message sends (admin/19). */
+    disputeId: uuid().references(() => disputes.id),
     /** The WhatsApp message this SMS replaced, when WhatsApp couldn't deliver it. */
     fallbackForId: uuid().references((): AnyPgColumn => messages.id),
     locale: text().notNull().default('en'),

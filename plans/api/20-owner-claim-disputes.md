@@ -1,6 +1,6 @@
 # api/20 — Owner claim and disputes
 
-Status: planned · Phase: reports launch · Depends on: api/03, api/17, admin/19
+Status: done (Dec 6, 2026) · Phase: reports launch · Depends on: api/03, api/17, admin/19
 
 ## Goal
 A car owner can see their own car's record for free and report a wrong entry, as the product doc promises, without this becoming a way for anyone to get free reports.
@@ -29,12 +29,20 @@ A car owner can see their own car's record for free and report a wrong entry, as
 4. Tests: plate-only claim refused; phone-match claim works; wrong chassis refused; a claimed owner can't see another car.
 
 ## Files and folders touched
-- `apps/api/src/modules/owners/*`, `apps/api/src/modules/disputes/*`, `packages/db` (car_claims)
+- `apps/api/src/owner/*` (claims, record and disputes), `packages/db/src/schema/disputes.ts` (`car_claims`, migration 0034), `packages/db/src/report-snapshot.ts` (the report builder, moved from `workers/src/reports/build.ts`), `packages/shared/src/constants/statuses.ts` (`CLAIM_METHODS`), `apps/api/src/common/throttle/limits.ts`, `apps/api/test/owner.test.ts`
 
 ## Done when
-- [ ] An owner whose phone is on a job can claim the car and see its record
-- [ ] Someone with only the plate number can't claim it
-- [ ] A dispute appears in the admin disputes queue
+- [x] An owner whose phone is on a job can claim the car and see its record
+- [x] Someone with only the plate number can't claim it
+- [x] A dispute appears in the admin disputes queue
+
+### Decided while building (Dec 6, 2026)
+- **`POST /v1/owner/claim` `{ plate?, chassisNo? }`** (200). The plate or chassis finds the car (current plate; merged cars resolve to the one kept). Proof: the signed-in phone equals the customer phone on any non-rejected job of the car, or `chassisNo` equals the car's chassis. Everything else, including unknown cars, is the same 403 `details.reason: 'not_verified'`, so claims can't probe what we know. Website sign-ins only; 10 tries an hour (`ownerClaim`). Claiming again returns `alreadyClaimed: true`.
+- **`car_claims`** (`car_id`, `user_id`, `method` phone|chassis, `claimed_at`), unique per car and person, system-only RLS.
+- **The record is built live** with the report builder, which moved to `@carfax/db` (`buildReportSnapshot`, re-exported by the workers) and gained an `until` date. A previous owner sees records up to the Pakistan date of the next owner's claim (`recordsUntil`). Not stored: it's free and always current.
+- **`POST /v1/disputes` `{ carId, jobId?, message }`** only for a claimed car, and `jobId` must be a record that owner can see. One open dispute per job per owner (409). 10 a day (`disputes`). `GET /v1/disputes` lists the owner's own with status and resolution note.
+- **`GET /v1/owner/cars`** lists claims with car, plate, method and `recordsUntil`; `GET /v1/owner/cars/:carId` is `{ recordsUntil, report }`, 404 for unclaimed cars.
+- Open question kept: owners who pass neither check contact support (by hand).
 
 ## Open questions
 - What should an owner do if they can't pass either check (e.g. new car at a garage that didn't save their phone)? Proposed: "contact support," handled by hand.

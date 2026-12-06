@@ -1,4 +1,5 @@
 import { type Db, schema, withGarage, withSystem } from '@carfax/db';
+import type { GarageApplication } from '@carfax/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, eq, sql } from 'drizzle-orm';
 import { DB } from '../db/db.module';
@@ -13,6 +14,7 @@ export interface GarageProfileInput {
   address?: string | null;
   lat?: number | null;
   lng?: number | null;
+  specialties?: string[];
 }
 
 /** A garage's own profile, staff and numbers (api/05). Approval and suspension are admin/08. */
@@ -47,6 +49,36 @@ export class GaragesService {
       });
       return garage!;
     });
+  }
+
+  /**
+   * The website's sign-up form (web/05). The phone was verified by the login code that signed the
+   * caller in, so it must be the caller's own; one garage per owner means one application per
+   * phone. The owner's name is kept if they already gave one.
+   */
+  async apply(userId: string, application: GarageApplication) {
+    const [user] = await withSystem(this.db, (tx) =>
+      tx
+        .select({ phone: schema.users.phone, name: schema.users.name })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId)),
+    );
+    if (!user || user.phone !== application.phone)
+      throw new AppError('FORBIDDEN', 403, 'Apply with the phone number you verified');
+    const garage = await this.create(userId, {
+      name: application.garageName,
+      city: application.city,
+      address: application.area,
+      specialties: application.specialties,
+    });
+    if (!user.name)
+      await withSystem(this.db, (tx) =>
+        tx
+          .update(schema.users)
+          .set({ name: application.ownerName })
+          .where(eq(schema.users.id, userId)),
+      );
+    return garage;
   }
 
   async get(garageId: string) {

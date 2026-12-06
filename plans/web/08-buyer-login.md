@@ -38,3 +38,11 @@ A buyer signs in with their phone number only when they open a report, so we kno
 
 ## Open questions
 - Should the report also be sent to the buyer's WhatsApp after login (needs workers/04)? Proposed: yes, once WhatsApp is live.
+
+## From api/14 (Dec 6, 2026)
+- The API checks Cloudflare Turnstile: send the widget's token in the `x-turnstile-token` header. A code request with `audience: web` always needs it; search needs it from the 6th try in an hour. Without a valid token the API answers 403 with `details.reason: 'human_check'`; over a limit, 429 with `details.retryAfterSeconds`.
+
+## From web/07 (Dec 6, 2026)
+- "Open the full report" on the preview links to `/check/<number>/report` (`apps/web/src/app/[locale]/check/[number]/report/page.tsx`), a placeholder now. Put the sign-in step there; after login the buyer stays on that URL, so they come back to the same car.
+- `HumanCheck` (`apps/web/src/components/HumanCheck.tsx`) is the Turnstile widget for the code request (`audience: web` always needs a token). Mount a new one (change its `key`) after each use; `GarageSignupForm` shows how.
+

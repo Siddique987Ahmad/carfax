@@ -2,8 +2,7 @@ import { QUEUES, type QueueClient, type QueueName } from '@carfax/queue';
 
 /**
  * Everything that runs on a timer, in one place (workers/01), so it's clear what runs when.
- * Times are Pakistan time. Later plans add theirs: nightly
- * trust scores (admin/15), daily metrics (admin/16), monthly dealer credits (admin/18).
+ * Times are Pakistan time. Later plans add theirs: monthly dealer credits (admin/18).
  */
 export interface Schedule {
   id: string;
@@ -41,6 +40,14 @@ export const SCHEDULES: Schedule[] = [
     name: 'reminder-returns',
     pattern: '30 3 * * *',
   },
+  // Garage trust scores from the last 30 days (admin/15), before ops start their day.
+  { id: 'trust-scores', queue: QUEUES.scheduled, name: 'trust-scores', pattern: '0 4 * * *' },
+  // Dealers' plan credits (admin/18): daily just after midnight, so a missed 1st catches up.
+  { id: 'dealer-credits', queue: QUEUES.scheduled, name: 'dealer-credits', pattern: '10 0 * * *' },
+  // Payments whose callback never came (api/18): ask the provider every 5 minutes.
+  { id: 'payment-status', queue: QUEUES.scheduled, name: 'payment-status', every: 5 * 60_000 },
+  // Yesterday's dashboard metrics (admin/16), after the reminder outcomes at 03:30.
+  { id: 'daily-metrics', queue: QUEUES.scheduled, name: 'daily-metrics', pattern: '45 3 * * *' },
 ];
 
 /**

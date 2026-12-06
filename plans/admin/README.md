@@ -15,28 +15,28 @@ The tech doc's admin "done when": the team can approve garages and review flagge
 | 04 | [Login with phone OTP](04-login-otp.md) | done |
 | 05 | [Second factor (authenticator app)](05-second-factor.md) | done |
 | 06 | [Session, route guards and roles](06-session-and-roles.md) | done |
-| 07 | [Garages list](07-garages-list.md) | planned |
-| 08 | [Garage detail and approval](08-garage-detail-approval.md) | planned |
-| 09 | [Flagged jobs queue](09-flagged-jobs-queue.md) | planned |
-| 10 | [Review a flagged job](10-job-review.md) | planned |
+| 07 | [Garages list](07-garages-list.md) | done |
+| 08 | [Garage detail and approval](08-garage-detail-approval.md) | done |
+| 09 | [Flagged jobs queue](09-flagged-jobs-queue.md) | done |
+| 10 | [Review a flagged job](10-job-review.md) | done |
 
 ## During the pilot
 | # | Plan | Status |
 |---|---|---|
-| 11 | [Car search and detail](11-car-search-detail.md) | planned |
-| 12 | [Correct a car or job record](12-car-corrections.md) | planned |
-| 13 | [Merge duplicate cars](13-car-merge.md) | planned |
-| 14 | [Team members and roles](14-team-and-roles.md) | planned |
-| 15 | [Garage trust score and spot-checks](15-trust-and-spot-checks.md) | planned |
-| 16 | [Dashboard with the product metrics](16-dashboard-metrics.md) | planned |
+| 11 | [Car search and detail](11-car-search-detail.md) | done (Dec 5, 2026) |
+| 12 | [Correct a car or job record](12-car-corrections.md) | done (Dec 5, 2026) |
+| 13 | [Merge duplicate cars](13-car-merge.md) | done (Dec 5, 2026) |
+| 14 | [Team members and roles](14-team-and-roles.md) | done (Dec 5, 2026) |
+| 15 | [Garage trust score and spot-checks](15-trust-and-spot-checks.md) | done (Dec 5, 2026) |
+| 16 | [Dashboard with the product metrics](16-dashboard-metrics.md) | done (Dec 5, 2026) |
 
 ## Reports launch
 | # | Plan | Status |
 |---|---|---|
-| 17 | [Report orders, payments and refunds](17-orders-payments-refunds.md) | planned |
-| 18 | [Dealer accounts and credits](18-dealer-accounts.md) | planned |
-| 19 | [Owner disputes](19-disputes.md) | planned |
-| 20 | [Audit log viewer](20-audit-log-viewer.md) | planned |
+| 17 | [Report orders, payments and refunds](17-orders-payments-refunds.md) | done (Dec 5, 2026) |
+| 18 | [Dealer accounts and credits](18-dealer-accounts.md) | done (Dec 6, 2026) |
+| 19 | [Owner disputes](19-disputes.md) | done (Dec 6, 2026) |
+| 20 | [Audit log viewer](20-audit-log-viewer.md) | done (Dec 6, 2026) |
 
 ## Database changes these plans need
 All of them are now built in the db/ plans. See the table "Where the admin plans' database changes live" in [db/README.md](../db/README.md).

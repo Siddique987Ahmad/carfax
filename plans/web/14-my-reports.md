@@ -33,3 +33,6 @@ A buyer can find every report they've opened or paid for, without searching agai
 
 ## Open questions
 - None
+
+## From api/17 (Dec 6, 2026)
+- List: `GET /v1/reports/orders`. Per order: `POST /v1/reports/:orderId/share` (30-day link, replaces the old one) and `POST /v1/reports/:orderId/send` (re-sends the link to the order's phone; 5 an hour).

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BOTTOM_BAR_ITEMS, NAV_ITEMS } from '@/layout/nav';
+import { BUILT } from '@/router';
 import { renderApp } from './render';
 
 afterEach(cleanup);
@@ -19,10 +20,8 @@ describe('the shell', () => {
     expect(phone.className).toMatch(/\bmd:hidden\b/);
   });
 
-  it('a section not built yet says which plan builds it', () => {
-    at('/garages');
-    expect(screen.getByRole('heading', { name: 'Garages' })).toBeTruthy();
-    expect(screen.getByText('This screen comes with admin/07.')).toBeTruthy();
+  it('every section in the menu is built (admin/20 was the last placeholder)', () => {
+    expect(NAV_ITEMS.filter((item) => !BUILT[item.to]).map((item) => item.to)).toEqual([]);
   });
 });
 

@@ -45,3 +45,9 @@ An owner who sees something wrong in their car's record can report it in a minut
 
 ## Open questions
 - Should the garage that logged the job be told and allowed to respond? Fairer, but slower; decide with admin/19.
+
+## From admin/19 (Dec 6, 2026)
+- The table and the team's side are built. Filing is an insert into `disputes` (car_id, job_id or null for the car itself, user_id, message of 5–2000 characters); it shows in the admin queue and marks the job "under review" in reports built afterwards. The owner hears the result as a `dispute_result` message; show the status and `resolution_note` on the owner page too.
+
+## From api/20 (Dec 6, 2026)
+- `POST /v1/disputes` `{ carId, jobId?, message }` (5 to 2000 characters; `jobId` is a service's `jobId` from the record). 409 if the owner already has an open dispute on that record. `GET /v1/disputes` lists theirs with `status` and `resolutionNote`. The record marks disputed services `underReview`.

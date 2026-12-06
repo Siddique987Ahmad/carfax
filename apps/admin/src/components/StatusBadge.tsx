@@ -14,6 +14,7 @@ const TONES: Record<string, Tone> = {
   read: 'success',
   fixed: 'success',
   pending: 'warning',
+  paused: 'warning',
   submitted: 'warning',
   flagged: 'warning',
   queued: 'warning',
@@ -23,6 +24,7 @@ const TONES: Record<string, Tone> = {
   failed: 'danger',
   refunded: 'neutral',
   cancelled: 'neutral',
+  closed: 'neutral',
 };
 const STYLES: Record<Tone, string> = {
   success: 'bg-success-50 text-success-700 border-success-100',

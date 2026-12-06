@@ -40,6 +40,11 @@ export const garages = pgTable(
     status: garageStatus().notNull().default('pending'),
     /** Why ops approved or suspended it; the garage sees the suspension reason (admin/08). */
     statusReason: text(),
+    /** What it mainly does, from the sign-up form (web/05): GARAGE_SPECIALTIES codes. */
+    specialties: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     statusChangedAt: timestamp({ withTimezone: true }),
     /** 0–100, recalculated nightly from flags and reviews (admin/15), never typed by hand. */
     trustScore: integer().notNull().default(100),

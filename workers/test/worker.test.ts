@@ -53,6 +53,7 @@ function start(processors: Processors) {
     cleanupEnabled: false,
     redis,
     queues,
+    payments: {},
     logger,
     keyPrefix,
   };

@@ -1,6 +1,6 @@
 # admin/15 — Garage trust score and spot-checks
 
-Status: planned · Phase: pilot · Depends on: admin/08, admin/10
+Status: done (Dec 5, 2026) · Phase: pilot · Depends on: admin/08, admin/10
 
 ## Goal
 Ops can see which garages look suspicious and plan spot-check visits, as the product doc's trust rules require ("many jobs, no photos, same car repeatedly").
@@ -28,12 +28,33 @@ Ops can see which garages look suspicious and plan spot-check visits, as the pro
 4. Risk list and spot-check UI.
 
 ## Files and folders touched
-- `workers/src/trust-score.ts`, `packages/db` (migration), `apps/api/src/modules/admin/garages/*`, `apps/admin/src/pages/garages/risk/*`
+- `packages/shared/src/trust-score.ts` (+ test), `packages/db/src/trust.ts`, `packages/db/src/schema/ops.ts`, `packages/db/migrations/0022_garage_spot_checks.sql`, `packages/db/seed/dev.ts` (a suspicious garage), `workers/src/trust-score.ts`, `workers/src/jobs/trust-scores.ts`, `workers/src/schedules.ts`, `packages/queue` (job type), `apps/api/src/admin/garage-trust.{service,controller}.ts`, `apps/admin/src/lib/trust.ts`, `apps/admin/src/pages/garages/{RiskPage,TrustCard}.tsx`; tests in `packages/shared`, `packages/db/seed`, `workers/test/trust-score.test.ts`, `apps/api/test/admin-trust.test.ts`, `apps/admin/test/{risk,garage-detail}.test.tsx`
 
 ## Done when
-- [ ] A seeded garage with many flags appears at the top of the risk list with readable reasons
-- [ ] A spot-check visit can be logged and shows on the garage page
-- [ ] Excluded jobs don't appear in the report preview (admin/11)
+- [x] A seeded garage with many flags appears at the top of the risk list with readable reasons
+- [x] A spot-check visit can be logged and shows on the garage page
+- [x] Excluded jobs don't appear in the report preview (admin/11)
+
+### Decided while building (Dec 5, 2026)
+- **One formula** (`trustScore` in `@carfax/shared`, with `TRUST_WEIGHTS`), shared by the nightly worker and the API. It starts at 100 and takes off a capped penalty per sign, all from the last 30 days by sync time:
+  - rejected rate (up to −40)
+  - flagged rate (up to −30)
+  - jobs with a reading but no uploaded odometer photo (up to −20)
+  - odometer photos taken over 2 km from the pin, using GPS or else EXIF (up to −20)
+  - the same car repeatedly: only the share of jobs on one car above 20%, and only with at least 10 jobs (up to −15)
+  - Rates aren't judged under 5 jobs, so a new garage isn't punished for one bad week.
+- **The counts** come from one query (`garageRiskStats` in `@carfax/db`).
+- **Nightly worker:** `trust-scores` runs at 04:00 on the `scheduled` queue and saves only scores that changed. Suspended garages keep their last score.
+- **Risk list:** `GET /v1/admin/garages/risk` works out scores and reasons live (and also returns the saved score), lowest first, with the last visit. Suspended garages aren't listed. It's opened from "Garages to check" on the Garages page.
+- **Spot-checks:**
+  - **Table:** `garage_spot_checks` from db/09 was built here (the `daily_metrics` half of db/09 waits for admin/16). Row-level security is system-only, so garages never see visits.
+  - **Logging:** `POST …/spot-checks` (`garages.manage`, audited as `garage.spot_check`). A visit can't be dated in the future.
+  - **Removal:** a `removed` result suspends the garage in the same transaction (audited as `garage.suspend`). It requires `excludeJobs`, so ops must say whether its past jobs stay in reports.
+- **Report exclusion:**
+  - `POST …/report-exclusion {exclude, reason}` marks all the garage's jobs `excluded_from_reports`.
+  - Putting them back un-marks only the jobs the last garage-wide exclusion marked (their ids are kept in the audit entry), never jobs excluded one by one.
+  - Reports already built don't change (snapshots, workers/06). The admin/11 preview follows the flag, and the test checks it.
+- **Dev seed:** the busiest active garage of the month now has 40% of its recent jobs without a photo (flagged NO_PHOTO), and most of its other odometer photos are 8 km away. A seed test checks that it ranks first by a clear margin. Run `pnpm db:reset` to get it.
 
 ## Open questions
 - Score weights: start simple and tune after the pilot with real data.

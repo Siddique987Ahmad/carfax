@@ -15,6 +15,12 @@ function toKey(input: string): string {
 }
 
 /**
+ * A partial plate or chassis number for searching (admin/11): the same clean-up as
+ * normaliseRegNo() and normaliseChassisNo() without their checks, so 'lea-12' finds 'LEA1234'.
+ */
+export const identifierSearchKey = (input: string): string => toKey(input);
+
+/**
  * Normalise a number plate for storage and search: upper case, Urdu digits to ASCII,
  * spaces, dashes and dots removed. 'lea-1234', 'LEA 1234' and 'LEA–۱۲۳۴' all become 'LEA1234'.
  * Returns null if the result can't be a plate (needs at least one letter and one digit, 3–15 characters).
@@ -74,4 +80,30 @@ const PHONE_IN_TEXT = /(?<![\dA-Za-z])(?:(?:\+|00)?92[\s-]?|0)?3\d{2}[\s-]?\d{7}
  */
 export function redactPhoneNumbers(text: string): string {
   return text.replace(PHONE_IN_TEXT, '[phone]');
+}
+
+export type VehicleNumberKind = 'plate' | 'chassis';
+
+/**
+ * Guesses whether a typed number is a plate or a chassis number (web/06). Chassis numbers are
+ * long (a VIN is 17 characters, a frame number like NZE161-0123456 is 13) or have many digits;
+ * plates are at most 3 letters, an optional year and 4 digits ('LEA-12-1234' is 9).
+ */
+export function detectVehicleNumberKind(input: string): VehicleNumberKind {
+  const key = toKey(input);
+  const digits = key.replace(/[^0-9]/g, '').length;
+  return key.length >= 11 || digits >= 7 ? 'chassis' : 'plate';
+}
+
+/**
+ * A search box's input, normalised (web/06): the kind (guessed unless given) and the key to look
+ * up, or null if it can't be that kind of number. 'LEA-1234', 'lea 1234' and 'LEA1234' all give
+ * { kind: 'plate', key: 'LEA1234' }.
+ */
+export function normaliseVehicleNumber(
+  input: string,
+  kind: VehicleNumberKind = detectVehicleNumberKind(input),
+): { kind: VehicleNumberKind; key: string } | null {
+  const key = kind === 'plate' ? normaliseRegNo(input) : normaliseChassisNo(input);
+  return key ? { kind, key } : null;
 }

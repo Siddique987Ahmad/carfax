@@ -26,6 +26,8 @@
     "db:provision-app-user": "pnpm --filter @carfax/db db:provision-app-user",
     "db:seed": "pnpm --filter @carfax/db db:seed",
     "db:seed:demo": "pnpm --filter @carfax/db db:seed:demo",
+    "db:seed:photos": "pnpm --filter @carfax/workers build && pnpm --filter @carfax/workers seed:photos",
+    "metrics:backfill": "pnpm --filter @carfax/workers build && pnpm --filter @carfax/workers metrics:backfill",
     "db:reset": "pnpm --filter @carfax/db db:reset",
     "db:reset:demo": "pnpm --filter @carfax/db db:reset:demo"
   },

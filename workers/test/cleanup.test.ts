@@ -3,7 +3,12 @@ import { schema } from '@carfax/db';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCleanup } from '../src/cleanup/run';
-import { deadRefreshTokens, orphanPhotos, unpaidOrders } from '../src/cleanup/rules';
+import {
+  deadRefreshTokens,
+  orphanPhotos,
+  searchIpHashes,
+  unpaidOrders,
+} from '../src/cleanup/rules';
 import { startWorkerTest, type WorkerTest } from './harness';
 
 let w: WorkerTest;
@@ -121,6 +126,23 @@ describe('report orders', () => {
     expect(left.sort()).toEqual([recent, free, paid, delivered].sort());
     expect(left).not.toContain(abandoned);
     expect(left).not.toContain(cancelled);
+  });
+});
+
+describe('search IP hashes (api/15)', () => {
+  it('are cleared after 30 days; the searches stay for the metrics', async () => {
+    const [old, fresh] = await w.owner
+      .insert(schema.searches)
+      .values([
+        { queryNormalised: 'LEA1111', found: false, ipHash: 'a', createdAt: daysAgo(31) },
+        { queryNormalised: 'LEA2222', found: false, ipHash: 'b', createdAt: daysAgo(5) },
+      ])
+      .returning();
+    expect(await searchIpHashes(w.deps.db, { now: new Date(), dryRun: true })).toBeGreaterThan(0);
+    await searchIpHashes(w.deps.db, { now: new Date(), dryRun: false });
+    const rows = await w.owner.select().from(schema.searches);
+    expect(rows.find((r) => r.id === old!.id)).toMatchObject({ ipHash: null });
+    expect(rows.find((r) => r.id === fresh!.id)).toMatchObject({ ipHash: 'b' });
   });
 });
 

@@ -46,3 +46,6 @@ Production exists before the pilot, since pilot garages log real jobs, and there
 
 ## Open questions
 - Who can create release tags? Proposed: the two developers, with the other reviewing.
+
+## From web/01 (Dec 6, 2026)
+- The website releases by pushing a `web-v*` tag to a `production` branch that Vercel deploys (`infra/web-deploy.md`); automate it with a GitHub Action here.

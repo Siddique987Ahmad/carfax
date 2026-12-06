@@ -9,13 +9,13 @@ Each plan is a thin slice that can be built, tested and shipped on its own. Buil
 ## Pilot (tech doc: weeks 9–14; free reports to test demand)
 | # | Plan | Status |
 |---|---|---|
-| 01 | [Next.js skeleton and deploy](01-skeleton-and-deploy.md) | planned |
-| 02 | [English and Urdu](02-languages.md) | planned |
-| 03 | [Landing page and SEO basics](03-landing-and-seo.md) | planned |
-| 04 | [Terms, privacy and data notice](04-legal-pages.md) | planned |
-| 05 | [Garage sign-up page](05-garage-signup.md) | planned |
-| 06 | [Search box and number normalisation](06-search.md) | planned |
-| 07 | [Free preview](07-free-preview.md) | planned |
+| 01 | [Next.js skeleton and deploy](01-skeleton-and-deploy.md) | done in code (Dec 6, 2026); Vercel needs accounts |
+| 02 | [English and Urdu](02-languages.md) | done (Dec 6, 2026) |
+| 03 | [Landing page and SEO basics](03-landing-and-seo.md) | done in code (Dec 6, 2026); Lighthouse not run |
+| 04 | [Terms, privacy and data notice](04-legal-pages.md) | built (Dec 6, 2026); needs the lawyer's review |
+| 05 | [Garage sign-up page](05-garage-signup.md) | built (Dec 6, 2026); Play Store link waits for the app's listing |
+| 06 | [Search box and number normalisation](06-search.md) | done (Dec 6, 2026) |
+| 07 | [Free preview](07-free-preview.md) | done (Dec 6, 2026) |
 | 08 | [Buyer login by phone OTP](08-buyer-login.md) | planned |
 | 09 | [Report page](09-report-page.md) | planned |
 | 10 | [PDF download and QR verification](10-pdf-and-verification.md) | planned |

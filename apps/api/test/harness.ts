@@ -67,6 +67,9 @@ export async function startTestApp(
     JWT_SECRET: 'test-jwt-secret-0123456789-0123456789',
     OTP_SECRET: 'test-otp-secret-0123456789-0123456789',
     TOTP_ENCRYPTION_KEY: 'test-totp-key-0123456789-0123456789-01',
+    // Per-IP limits (api/14) read X-Forwarded-For, so tests can act as different callers.
+    TRUST_PROXY_HOPS: '1',
+    TURNSTILE_SECRET_KEY: '',
     ...options.env,
   });
   resetConfigForTests();
@@ -78,7 +81,11 @@ export async function startTestApp(
   });
   await app.init();
 
-  const http = request(app.getHttpServer());
+  // Every request passes the website's human check (any token passes without a Turnstile secret).
+  const http = request.agent(app.getHttpServer()).set('x-turnstile-token', 'test');
+  // Each sign-in from its own address, so the per-IP OTP limit (10 an hour) isn't what's tested.
+  let ip = 0;
+  const nextIp = () => `10.0.${Math.floor(++ip / 250)}.${(ip % 250) + 1}`;
   const lastCode = (phone: string) => app.get(MessagingService).lastCode(phone);
   // One sign-in per phone and audience, reused: the real API allows only 3 codes per phone per
   // 15 minutes, and access is re-checked against the database on every request anyway.
@@ -108,7 +115,11 @@ export async function startTestApp(
   const asUser: TestApp['asUser'] = async (phone, audience = 'garage') => {
     const cached = sessions.get(`${audience}:${phone}`);
     if (cached) return cached;
-    await http.post('/v1/auth/otp/request').send({ phone, audience }).expect(200);
+    await http
+      .post('/v1/auth/otp/request')
+      .set('x-forwarded-for', nextIp())
+      .send({ phone, audience })
+      .expect(200);
     let res = await http
       .post('/v1/auth/otp/verify')
       .send({ phone, audience, code: lastCode(phone) })

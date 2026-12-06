@@ -1,15 +1,10 @@
 import type { Locale } from '@carfax/i18n';
 import { t } from '@carfax/i18n';
 import type { ReportSnapshot } from '@carfax/shared';
-import QRCode from 'qrcode';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { qrSvg } from './qr';
 import { ReportDocument } from './ReportDocument';
 import { REPORT_CSS } from './report-css';
-
-/** The QR code for a URL, as an SVG that scales to its box. */
-export async function qrSvg(url: string): Promise<string> {
-  return QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' });
-}
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

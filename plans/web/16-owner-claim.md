@@ -38,3 +38,6 @@ A car owner can see their own car's record for free, which the product doc promi
 
 ## Open questions
 - Is a registration book photo enough proof, or should we also ask for the owner's CNIC? A CNIC is very sensitive personal data, so it's better avoided.
+
+## From api/20 (Dec 6, 2026)
+- `POST /v1/owner/claim` `{ plate?, chassisNo? }`: try the plate first (works when the owner's phone is on a service record); on 403 `not_verified`, ask for the full chassis number from the registration book; if that fails too, show "contact support". Then `GET /v1/owner/cars` and `GET /v1/owner/cars/:carId` (`{ recordsUntil, report }`, the report shape from api/17). Show `recordsUntil` as "records up to the day the next owner claimed it".

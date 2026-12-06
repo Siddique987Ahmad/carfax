@@ -5,6 +5,10 @@ import { photoSweepHandler, processPhotoHandler } from './jobs/photos';
 import { cleanupHandler } from './jobs/cleanup';
 import { renderReportHandler } from './jobs/pdfs';
 import { reminderReturnsHandler, sendDueRemindersHandler } from './jobs/reminders';
+import { dailyMetricsHandler } from './jobs/daily-metrics';
+import { dealerCreditsHandler } from './jobs/dealer-credits';
+import { paymentStatusHandler } from './jobs/payment-status';
+import { trustScoresHandler } from './jobs/trust-scores';
 import { buildReportHandler, reportSweepHandler } from './jobs/reports';
 import type { Processors } from './processors';
 
@@ -24,5 +28,9 @@ export const PROCESSORS: Processors = {
     'send-due-reminders': sendDueRemindersHandler,
     'reminder-returns': reminderReturnsHandler,
     cleanup: cleanupHandler,
+    'trust-scores': trustScoresHandler,
+    'dealer-credits': dealerCreditsHandler,
+    'payment-status': paymentStatusHandler,
+    'daily-metrics': dailyMetricsHandler,
   },
 };

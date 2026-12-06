@@ -1,6 +1,6 @@
 # db/12 — Dealers, car owner claims and disputes
 
-Status: planned · Phase: reports launch · Depends on: db/04, db/05, db/11
+Status: in progress (dealers done with admin/18, disputes with admin/19, Dec 6, 2026; car claims to go) · Phase: reports launch · Depends on: db/04, db/05, db/11
 
 ## Goal
 Tables for the dealer monthly plan, car owners claiming their car, and owners reporting wrong entries.
@@ -34,12 +34,19 @@ Tables for the dealer monthly plan, car owners claiming their car, and owners re
 - `packages/db/src/schema/dealers.ts`, `packages/db/src/schema/owners.ts`, `packages/db/migrations/*`, `packages/db/seed/*`
 
 ## Done when
-- [ ] A dealer's balance from the view equals the sum of their ledger rows
-- [ ] A second `monthly` row for the same dealer and month is refused
+- [x] A dealer's balance from the view equals the sum of their ledger rows
+- [x] A second `monthly` row for the same dealer and month is refused
 - [ ] A car can't have two active verified owners
 
+## From admin/18 (Dec 6, 2026)
+- Built: `dealer_accounts`, `dealer_credit_ledger`, the `dealer_status` and `credit_reason` enums, the `dealer_balances` view (migrations 0024–0026) and two seed dealers. Extra over this plan: a `dealer_credit_ledger_one_expire` unique index, checks on the sign of `change` and on the note for grants, and the app user can't update or delete ledger rows. See admin/18's "Decided while building".
+- Still to do here: `car_claims` and `report_orders.dealer_account_id`.
+
+## From admin/19 (Dec 6, 2026)
+- Built: `disputes` and `dispute_status` (migrations 0027–0028), plus `messages.dispute_id` and the `dispute_result` message kind. `job_id` is nullable (a dispute about the car itself). Seed: two open disputes, one rejected.
+
 ## Open questions
-- Do dealer credits roll over? This is the same question as admin/18; the ledger works either way.
+- Do dealer credits roll over? Decided in admin/18: no. This is the same question as admin/18; the ledger works either way.
 
 ## From workers/06 (Dec 5, 2026)
 - Add `report_orders.dealer_account_id` here. When disputes exist, set the snapshot's `underReview` for jobs with an open dispute in `buildReportSnapshot` (workers/06).

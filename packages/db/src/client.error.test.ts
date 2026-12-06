@@ -20,5 +20,6 @@ describe('createDb error handling', () => {
     expect((await t.db.execute(sql`select 1 as ok`)).rows[0]).toEqual({ ok: 1 });
     await killer.drop();
     await t.drop();
-  });
+    // It creates and drops two databases, which can be slow while CI runs every package at once.
+  }, 60_000);
 });

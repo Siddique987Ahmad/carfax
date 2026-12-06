@@ -20,14 +20,14 @@ Each plan adds one group of tables (or one safety feature) with its migration, Z
 ## During the pilot
 | # | Plan | Status |
 |---|---|---|
-| 09 | [Spot-checks and daily metrics](09-ops-tables.md) | planned |
+| 09 | [Spot-checks and daily metrics](09-ops-tables.md) | done (Dec 5, 2026) |
 | 10 | [Backups, restore test and performance check](10-backups-and-performance.md) | planned |
-| 11 | [Searches, report orders and payments](11-report-orders-and-payments.md) | in progress (`report_orders` built with workers/06; build `searches` early, with web/06 and api/15) |
+| 11 | [Searches, report orders and payments](11-report-orders-and-payments.md) | in progress (`report_orders` built with workers/06, `searches` with api/15; payments to go) |
 
 ## Reports launch
 | # | Plan | Status |
 |---|---|---|
-| 12 | [Dealers, car owner claims and disputes](12-dealers-and-disputes.md) | planned |
+| 12 | [Dealers, car owner claims and disputes](12-dealers-and-disputes.md) | in progress: dealers (admin/18) and disputes (admin/19) done, Dec 6, 2026 |
 
 ## Changes from the tech doc's schema
 - **Roles:** `users.role` is replaced by a `user_roles` table, so one person can hold several roles. Garage roles move to `garage_members` (db/02, db/03).

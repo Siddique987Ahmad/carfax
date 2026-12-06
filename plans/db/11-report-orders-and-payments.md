@@ -38,7 +38,10 @@ Tables for the money side: what people search for, which reports they order, and
 ## Done when
 - [ ] The same provider reference can't be saved twice, so a repeated callback can't mark two payments
 - [ ] A free order can exist with no payment
-- [ ] Search hit rate for a city and date range can be calculated from `searches`
+- [x] Search hit rate for a ~~city and~~ date range can be calculated from `searches` (country-wide: a search has no city; see api/15)
 
 ## Open questions
 - How long to keep `searches` and `ip_hash`? Proposed: 12 months, then delete the IP hash.
+
+## From api/15 (Dec 6, 2026)
+- `searches` is built (migration 0029): `id, query_normalised, matched_by, car_id, found, records_count, ip_hash, created_at`, index on `created_at`, system-only row security. `matched_by` was added; there's no city column. The IP hash is cleared after 30 days by workers/08 (the open question's 12 months was for the whole row; the rows are kept).

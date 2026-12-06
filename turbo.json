@@ -94,6 +94,16 @@
       "dependsOn": ["@carfax/db#db:migrate"],
       "cache": false,
       "persistent": true
+    },
+    "@carfax/web#build": {
+      "dependsOn": ["^build"],
+      "env": ["NEXT_PUBLIC_*", "SITE_ENV"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "@carfax/web#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
     }
   }
 }

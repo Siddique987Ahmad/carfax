@@ -1,4 +1,4 @@
-import { CitySchema, PakistanMobileSchema } from '@carfax/shared';
+import { CitySchema, GarageApplicationSchema, PakistanMobileSchema } from '@carfax/shared';
 import {
   Body,
   Controller,
@@ -21,6 +21,7 @@ import {
   SignedIn,
 } from '../access/access.decorators';
 import type { SessionUser } from '../auth/token.service';
+import { RateLimit } from '../common/throttle/rate-limit.guard';
 import { GaragesService } from './garages.service';
 
 const ProfileSchema = z.object({
@@ -32,6 +33,7 @@ const ProfileSchema = z.object({
   lng: z.number().min(-180).max(180).nullish(),
 });
 class CreateGarageDto extends createZodDto(ProfileSchema) {}
+class GarageApplicationDto extends createZodDto(GarageApplicationSchema) {}
 class UpdateGarageDto extends createZodDto(
   ProfileSchema.partial().refine((v) => Object.keys(v).length > 0, 'Nothing to change'),
 ) {}
@@ -96,6 +98,19 @@ export class GaragesController {
   @ApiCreatedResponse({ type: GarageDto })
   async create(@CurrentUser() user: SessionUser, @Body() body: CreateGarageDto) {
     return profile(await this.garages.create(user.id, body), 'owner');
+  }
+
+  /**
+   * The website's sign-up form (web/05): the caller signed in with a login code to the same phone.
+   * Creates a `pending` garage for ops to call and approve (admin/07, admin/08); 409 if this phone
+   * already has one.
+   */
+  @Post('applications')
+  @SignedIn()
+  @RateLimit('garageApplication')
+  @ApiCreatedResponse({ type: GarageDto })
+  async apply(@CurrentUser() user: SessionUser, @Body() body: GarageApplicationDto) {
+    return profile(await this.garages.apply(user.id, body), 'owner');
   }
 
   /** The caller's garage: profile, status and the caller's role. */

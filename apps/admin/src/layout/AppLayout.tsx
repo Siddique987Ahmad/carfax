@@ -1,4 +1,5 @@
 import { LogOut, Menu, UserRound } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { signOut, useCan, useSession } from '@/auth/session';
@@ -13,6 +14,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { roleLabel } from '@/lib/format';
+import { CORRECTIONS_BADGE_QUERY } from '@/lib/corrections';
+import { DISPUTES_BADGE_QUERY } from '@/lib/disputes';
+import { FLAGGED_BADGE_QUERY } from '@/lib/jobs';
 import { cn } from '@/lib/utils';
 import { BOTTOM_BAR_ITEMS, NAV_ITEMS, type NavItem } from './nav';
 
@@ -65,6 +69,20 @@ export function AppLayout() {
   const items = NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
   const bottom = items.slice(0, BOTTOM_BAR_ITEMS);
   const more = items.slice(BOTTOM_BAR_ITEMS);
+  // The flagged-jobs count, refreshed every minute, so the queue is hard to ignore (admin/09).
+  const flagged = useQuery({ ...FLAGGED_BADGE_QUERY, enabled: can('jobs.view') });
+  // Open garage correction requests (admin/12).
+  const corrections = useQuery({ ...CORRECTIONS_BADGE_QUERY, enabled: can('jobs.view') });
+  // Open owner disputes (admin/19).
+  const disputes = useQuery({ ...DISPUTES_BADGE_QUERY, enabled: can('disputes.manage') });
+  const badgeFor = (item: NavItem) =>
+    (item.badge === 'flagged'
+      ? flagged.data?.total
+      : item.badge === 'corrections'
+        ? corrections.data?.total
+        : item.badge === 'disputes'
+          ? disputes.data?.total
+          : 0) ?? 0;
   const navLink = (item: NavItem, onClick?: () => void) => (
     <NavLink
       key={item.to}
@@ -75,6 +93,14 @@ export function AppLayout() {
     >
       <item.icon className="size-4" aria-hidden />
       {item.label}
+      {badgeFor(item) > 0 && (
+        <span
+          className="ms-auto rounded-full bg-danger-600 px-1.5 text-xs text-white tabular-nums"
+          aria-label={`${badgeFor(item)} waiting`}
+        >
+          {badgeFor(item)}
+        </span>
+      )}
     </NavLink>
   );
 
@@ -114,7 +140,17 @@ export function AppLayout() {
               )
             }
           >
-            <item.icon className="size-5" aria-hidden />
+            <span className="relative">
+              <item.icon className="size-5" aria-hidden />
+              {badgeFor(item) > 0 && (
+                <span
+                  className="absolute -end-2.5 -top-1.5 rounded-full bg-danger-600 px-1 text-[10px] leading-4 text-white tabular-nums"
+                  aria-label={`${badgeFor(item)} waiting`}
+                >
+                  {badgeFor(item) > 99 ? '99+' : badgeFor(item)}
+                </span>
+              )}
+            </span>
             <span className="max-w-full truncate px-1">{item.shortLabel ?? item.label}</span>
           </NavLink>
         ))}

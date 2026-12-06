@@ -41,3 +41,6 @@ A buyer can download the report as a PDF to show a seller or a bank, and anyone 
 ## From workers/07 (Dec 5, 2026)
 - The PDF isn't printed from a web page: workers/07 renders `@carfax/report-template` (the same `ReportDocument` web/09 uses) and prints it with headless Chrome. No print route or print token is needed.
 - The QR code and the printed code point to `/v/<verify_code>` (`report_orders.verify_code`, 8 characters, no 0/O/1/I). The PDF is at `report_orders.pdf_key` in the private `reports` bucket; serve it with a short-lived signed URL (api/17).
+
+## From api/17 (Dec 6, 2026)
+- The PDF link is `pdf.url` from `GET /v1/reports/:orderId`, signed for 5 minutes: fetch the report again for a fresh link rather than storing it.

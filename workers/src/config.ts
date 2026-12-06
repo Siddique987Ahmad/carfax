@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkMessagingConfig, messagingEnv } from '@carfax/messaging';
+import { checkPaymentsConfig, paymentsEnv } from '@carfax/payments';
 import { z } from 'zod';
 
 // Locally, read the repo's .env (pnpm env:init). Real environments pass variables directly.
@@ -43,11 +44,13 @@ const ConfigSchema = z
     PDF_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
     /** WhatsApp and SMS, the same settings as the API's (workers/04, @carfax/messaging). */
     ...messagingEnv,
+    /** Report payments (api/18): see @carfax/payments. */
+    ...paymentsEnv,
     /** The public website, for links in messages (bill pages, api/12). */
     PUBLIC_WEB_URL: z.url().default('http://localhost:3001'),
   })
   .superRefine((c, ctx) => {
-    for (const [path, message] of checkMessagingConfig(c))
+    for (const [path, message] of [...checkMessagingConfig(c), ...checkPaymentsConfig(c)])
       ctx.addIssue({ code: 'custom', path: [path], message });
   })
   .refine((c) => c.DATABASE_URL !== c.MIGRATION_DATABASE_URL, {

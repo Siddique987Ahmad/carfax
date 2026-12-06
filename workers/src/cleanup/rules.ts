@@ -80,3 +80,19 @@ export function unpaidOrders(db: Db, { now, dryRun }: CleanupOptions): Promise<n
     dryRun,
   );
 }
+
+/**
+ * The IP hash on public searches, 30 days on (api/15). The rows stay: the dashboard's search hit
+ * rate (admin/16) needs them, and without the hash they say nothing about who searched.
+ */
+export function searchIpHashes(db: Db, { now, dryRun }: CleanupOptions): Promise<number> {
+  const cutoff = daysBefore(now, RETENTION_DAYS.searchIpHash).toISOString();
+  const where = sql`ip_hash is not null and created_at < ${cutoff}::timestamptz`;
+  return withSystem(db, async (tx) => {
+    const result = dryRun
+      ? await tx.execute(sql`select count(*)::int as n from searches where ${where}`)
+      : await tx.execute(sql`with cleared as (update searches set ip_hash = null where ${where}
+          returning 1) select count(*)::int as n from cleared`);
+    return (result.rows[0] as { n: number }).n;
+  });
+}

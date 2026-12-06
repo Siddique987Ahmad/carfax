@@ -39,3 +39,6 @@ The 5 pilot garages install a stable app, and we can ship a fix to their phones 
 
 ## Open questions
 - Brand name for the store listing (still "working name" in the product doc).
+
+## From web/05 (Dec 6, 2026)
+- The website's thank-you screen links to the Play Store once `NEXT_PUBLIC_GARAGE_APP_URL` is set on Vercel. Set it when the app is listed. Garages that applied on the website already have a `pending` garage and an owner account (same phone), so onboarding should sign in with that phone, not create a second garage.

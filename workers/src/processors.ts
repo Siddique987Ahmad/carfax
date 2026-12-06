@@ -1,3 +1,5 @@
+import type { PaymentProvider } from '@carfax/payments';
+import type { PaymentProviderName } from '@carfax/shared';
 import type { Db } from '@carfax/db';
 import type { Messenger } from '@carfax/messaging';
 import type { QueueClient, QueueJobs, QueueName } from '@carfax/queue';
@@ -23,6 +25,8 @@ export interface WorkerDeps {
   /** The public website, for links in messages. */
   publicWebUrl: string;
   queues: QueueClient;
+  /** Report payment providers, for the status check of stuck payments (api/18). */
+  payments: Partial<Record<PaymentProviderName, PaymentProvider>>;
   logger: Logger;
   /** The Redis key prefix (tests give each file its own). */
   keyPrefix: string;

@@ -39,3 +39,6 @@ The landing page, preview and report load quickly on a cheap Android phone over 
 
 ## Open questions
 - Which phone to test on? Proposed: the cheapest Android model commonly sold in Pakistan at the time.
+
+## From web/03 (Dec 6, 2026)
+- The landing page (web/03) hasn't been measured with Lighthouse yet: check it against the budget here.

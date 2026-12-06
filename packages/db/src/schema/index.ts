@@ -8,3 +8,7 @@ export * from './audit';
 export * from './auth';
 export * from './messages';
 export * from './reports';
+export * from './ops';
+export * from './dealers';
+export * from './disputes';
+export * from './payments';

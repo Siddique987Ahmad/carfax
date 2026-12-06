@@ -68,6 +68,14 @@ export interface QueueJobs {
     'reminder-returns': Record<string, never>;
     /** Nightly: removes data past its retention period, or counts it in dry-run (workers/08). */
     cleanup: Record<string, never>;
+    /** Garage trust scores, nightly (admin/15). */
+    'trust-scores': Record<string, never>;
+    /** Dealers' monthly plan credits, checked daily, added once a month (admin/18). */
+    'dealer-credits': Record<string, never>;
+    /** Payments with no answer 15 minutes on: ask the provider (api/18). */
+    'payment-status': Record<string, never>;
+    /** Yesterday's dashboard metrics, nightly (admin/16). */
+    'daily-metrics': Record<string, never>;
   };
 }
 

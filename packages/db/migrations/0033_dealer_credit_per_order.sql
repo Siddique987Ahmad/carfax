@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "dealer_credit_ledger_one_use_per_order" ON "dealer_credit_ledger" USING btree ("order_id") WHERE "dealer_credit_ledger"."reason" = 'use';--> statement-breakpoint
+CREATE UNIQUE INDEX "dealer_credit_ledger_one_refund_per_order" ON "dealer_credit_ledger" USING btree ("order_id") WHERE "dealer_credit_ledger"."reason" = 'refund';

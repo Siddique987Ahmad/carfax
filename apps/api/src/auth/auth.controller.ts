@@ -1,3 +1,6 @@
+import { RateLimit, TURNSTILE_HEADER } from '../common/throttle/rate-limit.guard';
+import { RateLimiterService } from '../common/throttle/rate-limiter.service';
+import { TurnstileService } from '../common/throttle/turnstile.service';
 import { AUTH_AUDIENCES, PakistanMobileSchema } from '@carfax/shared';
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
@@ -152,14 +155,31 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly secondFactor: SecondFactorService,
+    private readonly turnstile: TurnstileService,
+    private readonly limiter: RateLimiterService,
   ) {}
 
-  /** Sends a 6-digit code to the phone (WhatsApp first, SMS fallback). At most 3 per 15 minutes. */
+  /**
+   * Sends a 6-digit code to the phone (WhatsApp first, SMS fallback). At most 3 per phone per 15
+   * minutes and 10 per IP per hour (429 with `retryAfterSeconds`). From the website (`audience:
+   * web`) a Cloudflare Turnstile token is needed in the `x-turnstile-token` header (403 otherwise);
+   * the garage app and the admin panel don't send one.
+   */
   @Post('otp/request')
   @Public()
   @HttpCode(200)
+  @RateLimit('otpRequestIp')
   @ApiOkResponse({ type: CodeSentDto })
-  async requestCode(@Body() body: RequestCodeDto) {
+  async requestCode(@Body() body: RequestCodeDto, @Req() req: Request) {
+    if (body.audience === 'web') {
+      const token = req.headers[TURNSTILE_HEADER];
+      if (!(await this.turnstile.verify(typeof token === 'string' ? token : undefined, req.ip)))
+        throw new AppError('FORBIDDEN', 403, 'Please confirm you are not a robot', {
+          reason: 'human_check',
+        });
+    }
+    if (await this.limiter.isBlocked('phones', body.phone))
+      throw new AppError('FORBIDDEN', 403, 'This number is blocked');
     const { expiresInSeconds } = await this.auth.requestCode(body.phone, body.audience, {
       channel: body.channel,
       locale: body.language,

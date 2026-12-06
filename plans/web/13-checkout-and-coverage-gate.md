@@ -41,3 +41,11 @@ Once a city has enough recorded cars, buyers there pay for reports by JazzCash, 
 ## Open questions
 - None for pricing: it's a config change (see Decisions).
 - Final price: the product doc's Rs 500–1,000 is a guess to test.
+
+## From api/16 (Dec 6, 2026)
+- `POST /v1/reports/orders` `{ carId, locale }` needs a `web` sign-in. The response's `needsPayment` tells the page whether to show checkout; free orders are built straight away. A 6th free order in a day is 429 `RATE_LIMITED` with `retryAfterSeconds`.
+
+## From api/18 (Dec 6, 2026)
+- `POST /v1/payments/:provider/init` `{ orderId }` returns `checkout: { method, url, fields }`: for POST, submit `fields` as a form to `url`; for GET, go to `url`. JazzCash and Easypaisa return the buyer to `/reports/:orderId?payment=done|failed|pending`; then poll `GET /v1/payments/:orderId/status`. A provider that isn't set up is 503.
+- With `PAYMENTS_PROVIDER=fake`, checkout goes to `/dev/pay?provider=&ref=&amount=`: build that page to call `POST /v1/payments/:provider/simulate` `{ merchantRef, outcome }` and then go to the report page.
+- A failed payment leaves the order open: offer the other providers.

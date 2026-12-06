@@ -2,8 +2,11 @@ import type { AdminPermission } from '@carfax/shared';
 import {
   Car,
   ClipboardList,
+  FilePen,
+  Handshake,
   Flag,
   LayoutDashboard,
+  MessageSquareWarning,
   type LucideIcon,
   Receipt,
   ScrollText,
@@ -21,6 +24,8 @@ export interface NavItem {
   plan: string;
   /** Needed to see it in the menu and open it (admin/06); none: every team member. */
   permission?: AdminPermission;
+  /** A count shown next to it, e.g. flagged jobs waiting (admin/09). */
+  badge?: 'flagged' | 'corrections' | 'disputes';
 }
 
 /**
@@ -37,9 +42,35 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Flag,
     plan: 'admin/09',
     permission: 'jobs.view',
+    badge: 'flagged',
   },
   { to: '/cars', label: 'Cars', icon: Car, plan: 'admin/11', permission: 'cars.view' },
+  {
+    to: '/jobs/corrections',
+    label: 'Correction requests',
+    shortLabel: 'Fixes',
+    icon: FilePen,
+    plan: 'admin/12',
+    permission: 'jobs.view',
+    badge: 'corrections',
+  },
+  {
+    to: '/disputes',
+    label: 'Owner disputes',
+    shortLabel: 'Disputes',
+    icon: MessageSquareWarning,
+    plan: 'admin/19',
+    permission: 'disputes.manage',
+    badge: 'disputes',
+  },
   { to: '/orders', label: 'Orders', icon: Receipt, plan: 'admin/17', permission: 'orders.view' },
+  {
+    to: '/dealers',
+    label: 'Dealers',
+    icon: Handshake,
+    plan: 'admin/18',
+    permission: 'dealers.manage',
+  },
   { to: '/team', label: 'Team', icon: Users, plan: 'admin/14', permission: 'team.manage' },
   {
     to: '/audit',

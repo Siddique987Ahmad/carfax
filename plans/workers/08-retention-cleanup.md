@@ -52,3 +52,6 @@ Data that's no longer needed is removed on a schedule, keeping storage costs dow
 
 ## Open questions
 - When a garage leaves, should its private customer list be deleted? Wait for the legal advice on Pakistan's data protection rules.
+
+## From api/15 (Dec 6, 2026)
+- New rule `searchIpHashes`: clears `searches.ip_hash` after 30 days (`RETENTION_DAYS.searchIpHash`); the rows stay for the hit-rate metric. It follows the same dry-run switch as the other rules.

@@ -39,6 +39,10 @@ export class StorageService {
     });
   }
 
+  get reportsBucket() {
+    return this.config.S3_BUCKET_REPORTS;
+  }
+
   get photosBucket() {
     return this.config.S3_BUCKET_PHOTOS;
   }
